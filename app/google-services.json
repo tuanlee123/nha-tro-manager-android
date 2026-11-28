@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "677057100815",
+    "project_id": "nha-tro-b04b4",
+    "storage_bucket": "nha-tro-b04b4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:677057100815:android:61433a63139fb02fa7377a",
+        "android_client_info": {
+          "package_name": "com.example.myapplication"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI3CGgyaHMn7x8XjYCUtp-aS7xF05_STQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
