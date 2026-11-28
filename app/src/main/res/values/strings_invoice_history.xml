@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inv_hist_title">Lịch sử hóa đơn</string>
+    <string name="inv_hist_open_button">Lịch sử hóa đơn</string>
+    <string name="inv_hist_back">Quay lại</string>
+    <string name="inv_hist_summary_debt">Tổng tiền còn nợ</string>
+    <string name="inv_hist_summary_total">Tổng số hóa đơn</string>
+    <string name="inv_hist_summary_unpaid_months">Số tháng chưa thu</string>
+    <string name="inv_hist_chip_all">Tất cả (%1$d)</string>
+    <string name="inv_hist_chip_paid">Đã thu (%1$d)</string>
+    <string name="inv_hist_chip_unpaid">Chưa thu (%1$d)</string>
+    <string name="inv_hist_empty">Phòng này chưa có hóa đơn nào</string>
+    <string name="inv_hist_empty_filter">Không có hóa đơn nào trong mục này</string>
+    <string name="inv_hist_month_year">Tháng %1$02d/%2$d</string>
+    <string name="inv_hist_badge_paid">ĐÃ THU</string>
+    <string name="inv_hist_badge_unpaid">CHƯA THU</string>
+    <string name="inv_hist_usage">Điện: %1$d kWh • Nước: %2$d khối • Xe: %3$d</string>
+    <string name="inv_hist_paid_on">Đã thu: %1$s</string>
+    <string name="inv_hist_paid_no_date">Đã thu tiền</string>
+    <string name="inv_hist_created_on">Lập ngày: %1$s</string>
+    <string name="inv_hist_unpaid_no_date">Chưa thanh toán</string>
+    <string name="inv_hist_money">%1$s đ</string>
+</resources>
