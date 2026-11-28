@@ -81,10 +81,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
-        <activity
-            android:name=".MainActivity"
-            android:exported="false" />
-
         <!-- ZXing CaptureActivity -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
