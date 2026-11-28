@@ -28,6 +28,7 @@ import com.example.myapplication.ui.invoice.InvoiceDetailActivity;
 import com.example.myapplication.ui.invoice.InvoiceHistoryAdapter;
 import com.example.myapplication.utils.SessionManager;
 import com.google.android.material.button.MaterialButton;
+import com.google.firebase.firestore.FirebaseFirestore;
 import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
 
@@ -333,20 +334,96 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 room = db.roomDao().getRoomByNumber(token);
             }
 
-            final Room finalRoom = room;
-            runOnUiThread(() -> {
-                btnScanQrJoinRoom.setEnabled(true);
-                btnJoinWithManualToken.setEnabled(true);
+            if (room != null) {
+                final Room finalRoom = room;
+                runOnUiThread(() -> checkAndProcessRoom(finalRoom));
+                return;
+            }
 
-                if (finalRoom == null) {
-                    Toast.makeText(TenantMainActivity.this,
-                            "Mã QR phòng không tồn tại hoặc không hợp lệ: " + token,
-                            Toast.LENGTH_LONG).show();
-                } else {
-                    processJoinRoom(finalRoom);
-                }
-            });
+            // Fallback: check directly from Firestore if not yet synced locally
+            FirebaseFirestore.getInstance().collection("rooms")
+                    .whereEqualTo("qrJoinToken", token)
+                    .limit(1)
+                    .get()
+                    .addOnSuccessListener(querySnapshot -> {
+                        Room remoteRoom = null;
+                        if (!querySnapshot.isEmpty()) {
+                            remoteRoom = querySnapshot.getDocuments().get(0).toObject(Room.class);
+                        }
+                        if (remoteRoom != null) {
+                            final Room r = remoteRoom;
+                            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                                db.roomDao().insert(r);
+                                runOnUiThread(() -> checkAndProcessRoom(r));
+                            });
+                        } else {
+                            // Try by roomNumber
+                            FirebaseFirestore.getInstance().collection("rooms")
+                                    .whereEqualTo("roomNumber", token)
+                                    .limit(1)
+                                    .get()
+                                    .addOnSuccessListener(snap2 -> {
+                                        Room remoteRoom2 = null;
+                                        if (!snap2.isEmpty()) {
+                                            remoteRoom2 = snap2.getDocuments().get(0).toObject(Room.class);
+                                        }
+                                        final Room r2 = remoteRoom2;
+                                        if (r2 != null) {
+                                            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                                                db.roomDao().insert(r2);
+                                                runOnUiThread(() -> checkAndProcessRoom(r2));
+                                            });
+                                        } else {
+                                            runOnUiThread(() -> {
+                                                btnScanQrJoinRoom.setEnabled(true);
+                                                btnJoinWithManualToken.setEnabled(true);
+                                                Toast.makeText(TenantMainActivity.this,
+                                                        "Mã QR phòng không tồn tại hoặc không hợp lệ: " + token,
+                                                        Toast.LENGTH_LONG).show();
+                                            });
+                                        }
+                                    })
+                                    .addOnFailureListener(e -> runOnUiThread(() -> {
+                                        btnScanQrJoinRoom.setEnabled(true);
+                                        btnJoinWithManualToken.setEnabled(true);
+                                        Toast.makeText(TenantMainActivity.this,
+                                                "Mã QR phòng không tồn tại hoặc không hợp lệ: " + token,
+                                                Toast.LENGTH_LONG).show();
+                                    }));
+                        }
+                    })
+                    .addOnFailureListener(e -> runOnUiThread(() -> {
+                        btnScanQrJoinRoom.setEnabled(true);
+                        btnJoinWithManualToken.setEnabled(true);
+                        Toast.makeText(TenantMainActivity.this,
+                                "Mã QR phòng không tồn tại hoặc không hợp lệ: " + token,
+                                Toast.LENGTH_LONG).show();
+                    }));
         });
+    }
+
+    private void checkAndProcessRoom(Room room) {
+        btnScanQrJoinRoom.setEnabled(true);
+        btnJoinWithManualToken.setEnabled(true);
+
+        if (room == null) {
+            Toast.makeText(TenantMainActivity.this,
+                    "Mã QR phòng không tồn tại hoặc không hợp lệ",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // Chặn quét QR đè lên phòng đang có người ở
+        if (!"TRONG".equalsIgnoreCase(room.getStatus())) {
+            new AlertDialog.Builder(TenantMainActivity.this)
+                    .setTitle("Phòng đã có người ở")
+                    .setMessage("Phòng này hiện đã có người thuê. Vui lòng liên hệ chủ trọ để lấy mã phòng trống!")
+                    .setPositiveButton("Đã hiểu", null)
+                    .show();
+            return;
+        }
+
+        processJoinRoom(room);
     }
 
     private void processJoinRoom(Room room) {
@@ -361,8 +438,11 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 FirestoreSyncManager.getInstance(TenantMainActivity.this).syncUser(user);
             }
 
-            // Update room status
+            // Update room status and regenerate QR join token immediately
             room.setStatus("DANG_THUE");
+            String cleanNum = room.getRoomNumber() != null ? room.getRoomNumber().replaceAll("[^a-zA-Z0-9]", "") : "";
+            String newToken = "JOIN" + cleanNum + "_" + (1000 + new Random().nextInt(9000));
+            room.setQrJoinToken(newToken);
             db.roomDao().update(room);
             FirestoreSyncManager.getInstance(TenantMainActivity.this).syncRoom(room);
 

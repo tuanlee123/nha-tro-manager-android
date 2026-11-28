@@ -8,6 +8,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
@@ -328,6 +329,25 @@ public class CreateInvoiceActivity extends AppCompatActivity {
         btnSubmitInvoice.setEnabled(false);
 
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            Invoice existingInvoice = db.invoiceDao().getInvoiceByRoomAndPeriod(room.getId(), month, year);
+            if (existingInvoice != null) {
+                runOnUiThread(() -> {
+                    btnSubmitInvoice.setEnabled(true);
+                    new AlertDialog.Builder(CreateInvoiceActivity.this)
+                            .setTitle("Hóa đơn đã tồn tại")
+                            .setMessage("Phòng này đã được xuất hóa đơn cho tháng " + month + "/" + year + " rồi! Bạn có muốn xem lại hóa đơn đó không?")
+                            .setPositiveButton("Xem hóa đơn", (dialog, which) -> {
+                                Intent intent = new Intent(CreateInvoiceActivity.this, InvoiceDetailActivity.class);
+                                intent.putExtra(InvoiceDetailActivity.EXTRA_INVOICE_ID, existingInvoice.getId());
+                                startActivity(intent);
+                                finish();
+                            })
+                            .setNegativeButton("Hủy", null)
+                            .show();
+                });
+                return;
+            }
+
             long newInvoiceId = System.currentTimeMillis();
             Invoice invoice = new Invoice(
                     room.getOwnerId(),

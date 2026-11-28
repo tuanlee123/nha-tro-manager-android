@@ -12,10 +12,13 @@ import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.DocumentChange;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.util.List;
@@ -338,6 +341,143 @@ public class FirestoreSyncManager {
                         mainHandler.post(() -> callback.onUserFetched(null));
                     }
                 });
+    }
+
+    // --- CROSS-DEVICE BULK FETCH ON LOGIN ---
+
+    public void fetchOwnerDataFromFirestore(long ownerId, @Nullable Runnable onComplete) {
+        if (ownerId <= 0) {
+            if (onComplete != null) onComplete.run();
+            return;
+        }
+
+        Task<QuerySnapshot> taskUsers = firestore.collection(COLLECTION_USERS).get();
+        Task<QuerySnapshot> taskRooms = firestore.collection(COLLECTION_ROOMS)
+                .whereEqualTo("ownerId", ownerId).get();
+        Task<QuerySnapshot> taskContracts = firestore.collection(COLLECTION_CONTRACTS)
+                .whereEqualTo("ownerId", ownerId).get();
+        Task<QuerySnapshot> taskInvoices = firestore.collection(COLLECTION_INVOICES)
+                .whereEqualTo("ownerId", ownerId).get();
+
+        Tasks.whenAllComplete(taskUsers, taskRooms, taskContracts, taskInvoices)
+                .addOnCompleteListener(allTask -> {
+                    AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                        try {
+                            if (taskUsers.isSuccessful() && taskUsers.getResult() != null) {
+                                for (DocumentSnapshot doc : taskUsers.getResult().getDocuments()) {
+                                    User u = doc.toObject(User.class);
+                                    if (u != null) db.userDao().insert(u);
+                                }
+                            }
+                            if (taskRooms.isSuccessful() && taskRooms.getResult() != null) {
+                                for (DocumentSnapshot doc : taskRooms.getResult().getDocuments()) {
+                                    Room r = doc.toObject(Room.class);
+                                    if (r != null) db.roomDao().insert(r);
+                                }
+                            }
+                            if (taskContracts.isSuccessful() && taskContracts.getResult() != null) {
+                                for (DocumentSnapshot doc : taskContracts.getResult().getDocuments()) {
+                                    Contract c = doc.toObject(Contract.class);
+                                    if (c != null) db.contractDao().insert(c);
+                                }
+                            }
+                            if (taskInvoices.isSuccessful() && taskInvoices.getResult() != null) {
+                                for (DocumentSnapshot doc : taskInvoices.getResult().getDocuments()) {
+                                    Invoice inv = doc.toObject(Invoice.class);
+                                    if (inv != null) db.invoiceDao().insert(inv);
+                                }
+                            }
+                        } catch (Exception e) {
+                            Log.e(TAG, "Error saving fetched owner data to Room DB", e);
+                        } finally {
+                            if (onComplete != null) {
+                                mainHandler.post(onComplete);
+                            }
+                        }
+                    });
+                });
+    }
+
+    public void fetchTenantDataFromFirestore(User tenant, @Nullable Runnable onComplete) {
+        if (tenant == null) {
+            if (onComplete != null) onComplete.run();
+            return;
+        }
+
+        Task<QuerySnapshot> taskUsers = firestore.collection(COLLECTION_USERS).get();
+        Task<QuerySnapshot> taskRooms = firestore.collection(COLLECTION_ROOMS).get();
+
+        Long roomId = tenant.getRoomId();
+        if (roomId != null && roomId > 0) {
+            Task<QuerySnapshot> taskContracts = firestore.collection(COLLECTION_CONTRACTS)
+                    .whereEqualTo("roomId", roomId).get();
+            Task<QuerySnapshot> taskInvoices = firestore.collection(COLLECTION_INVOICES)
+                    .whereEqualTo("roomId", roomId).get();
+
+            Tasks.whenAllComplete(taskUsers, taskRooms, taskContracts, taskInvoices)
+                    .addOnCompleteListener(allTask -> {
+                        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                            try {
+                                if (taskUsers.isSuccessful() && taskUsers.getResult() != null) {
+                                    for (DocumentSnapshot doc : taskUsers.getResult().getDocuments()) {
+                                        User u = doc.toObject(User.class);
+                                        if (u != null) db.userDao().insert(u);
+                                    }
+                                }
+                                if (taskRooms.isSuccessful() && taskRooms.getResult() != null) {
+                                    for (DocumentSnapshot doc : taskRooms.getResult().getDocuments()) {
+                                        Room r = doc.toObject(Room.class);
+                                        if (r != null) db.roomDao().insert(r);
+                                    }
+                                }
+                                if (taskContracts.isSuccessful() && taskContracts.getResult() != null) {
+                                    for (DocumentSnapshot doc : taskContracts.getResult().getDocuments()) {
+                                        Contract c = doc.toObject(Contract.class);
+                                        if (c != null) db.contractDao().insert(c);
+                                    }
+                                }
+                                if (taskInvoices.isSuccessful() && taskInvoices.getResult() != null) {
+                                    for (DocumentSnapshot doc : taskInvoices.getResult().getDocuments()) {
+                                        Invoice inv = doc.toObject(Invoice.class);
+                                        if (inv != null) db.invoiceDao().insert(inv);
+                                    }
+                                }
+                            } catch (Exception e) {
+                                Log.e(TAG, "Error saving tenant data to Room DB", e);
+                            } finally {
+                                if (onComplete != null) {
+                                    mainHandler.post(onComplete);
+                                }
+                            }
+                        });
+                    });
+        } else {
+            Tasks.whenAllComplete(taskUsers, taskRooms)
+                    .addOnCompleteListener(allTask -> {
+                        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                            try {
+                                if (taskUsers.isSuccessful() && taskUsers.getResult() != null) {
+                                    for (DocumentSnapshot doc : taskUsers.getResult().getDocuments()) {
+                                        User u = doc.toObject(User.class);
+                                        if (u != null) db.userDao().insert(u);
+                                    }
+                                }
+                                if (taskRooms.isSuccessful() && taskRooms.getResult() != null) {
+                                    for (DocumentSnapshot doc : taskRooms.getResult().getDocuments()) {
+                                        Room r = doc.toObject(Room.class);
+                                        if (r != null) db.roomDao().insert(r);
+                                    }
+                                }
+                            } catch (Exception e) {
+                                Log.e(TAG, "Error saving rooms/users to Room DB", e);
+                            } finally {
+                                if (onComplete != null) {
+                                    mainHandler.post(onComplete);
+                                }
+                            }
+                        });
+                    });
+        }
     }
 
     // --- BULK SYNC ALL DATA (SEED / RESTORE) ---

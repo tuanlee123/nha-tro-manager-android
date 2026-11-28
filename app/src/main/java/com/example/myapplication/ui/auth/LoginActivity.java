@@ -8,6 +8,7 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
@@ -109,18 +110,38 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void onLoginSuccess(User user) {
-        sessionManager.createLoginSession(
-                user.getId(),
-                user.getRole(),
-                user.getRoomId(),
-                user.getFullName(),
-                user.getPhone()
-        );
-        Toast.makeText(LoginActivity.this,
-                "Đăng nhập thành công! Xin chào " + user.getFullName(),
-                Toast.LENGTH_SHORT).show();
-        navigateByRole(user.getRole(), user.getRoomId() != null ? user.getRoomId() : -1L);
-        finish();
+        AlertDialog progressDialog = new AlertDialog.Builder(this)
+                .setTitle("Đồng bộ dữ liệu")
+                .setMessage("Đang tải dữ liệu từ máy chủ đám mây, vui lòng đợi trong giây lát...")
+                .setCancelable(false)
+                .show();
+
+        Runnable onDataFetched = () -> {
+            if (!isFinishing() && !isDestroyed()) {
+                try {
+                    progressDialog.dismiss();
+                } catch (Exception ignored) {
+                }
+            }
+            sessionManager.createLoginSession(
+                    user.getId(),
+                    user.getRole(),
+                    user.getRoomId(),
+                    user.getFullName(),
+                    user.getPhone()
+            );
+            Toast.makeText(LoginActivity.this,
+                    "Đăng nhập thành công! Xin chào " + user.getFullName(),
+                    Toast.LENGTH_SHORT).show();
+            navigateByRole(user.getRole(), user.getRoomId() != null ? user.getRoomId() : -1L);
+            finish();
+        };
+
+        if ("OWNER".equalsIgnoreCase(user.getRole())) {
+            FirestoreSyncManager.getInstance(this).fetchOwnerDataFromFirestore(user.getId(), onDataFetched);
+        } else {
+            FirestoreSyncManager.getInstance(this).fetchTenantDataFromFirestore(user, onDataFetched);
+        }
     }
 
     private void navigateByRole(String role, long roomId) {

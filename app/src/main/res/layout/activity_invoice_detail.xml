@@ -339,6 +339,20 @@
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
+                <!-- Thông báo khi CHỦ TRỌ chưa cấu hình ngân hàng -->
+                <TextView
+                    android:id="@+id/tvVietQrNotConfigured"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_badge_unpaid"
+                    android:padding="12dp"
+                    android:text="⚠️ Chủ trọ chưa cấu hình thông tin ngân hàng nhận tiền.\nVui lòng vào Màn hình chính Chủ trọ > '⚙ Cấu hình VietQR' để thiết lập số tài khoản và ngân hàng nhận tiền."
+                    android:textColor="@color/status_unpaid"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
                 <!-- Layout khi CHƯA thanh toán (Hiện mã QR) -->
                 <LinearLayout
                     android:id="@+id/layoutPaymentQr"

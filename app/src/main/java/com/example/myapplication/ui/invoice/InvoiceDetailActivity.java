@@ -2,6 +2,7 @@ package com.example.myapplication.ui.invoice;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -53,6 +54,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private TextView tvDetailPaidAt;
 
     private LinearLayout layoutPaymentQr;
+    private TextView tvVietQrNotConfigured;
     private ImageView ivInvoiceVietQr;
     private MaterialButton btnReloadVietQr;
     private TextView tvDetailBankInfo;
@@ -128,6 +130,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         tvDetailPaidAt = findViewById(R.id.tvDetailPaidAt);
 
         layoutPaymentQr = findViewById(R.id.layoutPaymentQr);
+        tvVietQrNotConfigured = findViewById(R.id.tvVietQrNotConfigured);
         ivInvoiceVietQr = findViewById(R.id.ivInvoiceVietQr);
         btnReloadVietQr = findViewById(R.id.btnReloadVietQr);
         tvDetailBankInfo = findViewById(R.id.tvDetailBankInfo);
@@ -247,7 +250,13 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         }
 
         // Card 2: VietQR
-        if (!invoice.isPaid()) {
+        if (invoice.isPaid()) {
+            layoutPaidNotice.setVisibility(View.VISIBLE);
+            layoutPaymentQr.setVisibility(View.GONE);
+            tvVietQrNotConfigured.setVisibility(View.GONE);
+        } else {
+            layoutPaidNotice.setVisibility(View.GONE);
+            layoutPaymentQr.setVisibility(View.VISIBLE);
             loadVietQrImage();
         }
     }
@@ -255,17 +264,32 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private void loadVietQrImage() {
         if (invoice == null) return;
 
-        String bankBin = (owner != null && owner.getBankBin() != null && !owner.getBankBin().trim().isEmpty())
-                ? owner.getBankBin() : "970422"; // Default MB Bank
-        String accountNo = (owner != null && owner.getBankAccountNo() != null && !owner.getBankAccountNo().trim().isEmpty())
-                ? owner.getBankAccountNo() : "0123456789";
-        String accountName = (owner != null && owner.getBankAccountName() != null && !owner.getBankAccountName().trim().isEmpty())
-                ? owner.getBankAccountName() : "NGUYEN VAN CHU";
+        boolean hasBankConfig = owner != null
+                && !TextUtils.isEmpty(owner.getBankBin())
+                && !TextUtils.isEmpty(owner.getBankAccountNo());
 
         String roomNum = room != null ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
         String addInfo = String.format(Locale.US, "P%s T%d%d", roomNum, invoice.getMonth(), invoice.getYear());
 
-        tvDetailBankInfo.setText("Ngân hàng: MB Bank (BIN " + bankBin + ") - STK: " + accountNo);
+        if (!hasBankConfig) {
+            tvVietQrNotConfigured.setVisibility(View.VISIBLE);
+            ivInvoiceVietQr.setVisibility(View.GONE);
+            btnReloadVietQr.setVisibility(View.GONE);
+            tvDetailBankInfo.setText("Ngân hàng: Chưa thiết lập");
+            tvDetailAccountName.setText("Chủ tài khoản: Chưa thiết lập");
+            tvDetailAddInfo.setText("Nội dung chuyển khoản: " + addInfo);
+            return;
+        }
+
+        tvVietQrNotConfigured.setVisibility(View.GONE);
+        ivInvoiceVietQr.setVisibility(View.VISIBLE);
+        btnReloadVietQr.setVisibility(View.VISIBLE);
+
+        String bankBin = owner.getBankBin();
+        String accountNo = owner.getBankAccountNo();
+        String accountName = !TextUtils.isEmpty(owner.getBankAccountName()) ? owner.getBankAccountName() : "CHU TRO";
+
+        tvDetailBankInfo.setText("Ngân hàng: (BIN " + bankBin + ") - STK: " + accountNo);
         tvDetailAccountName.setText("Chủ tài khoản: " + accountName);
         tvDetailAddInfo.setText("Nội dung chuyển khoản: " + addInfo);
 
@@ -325,9 +349,6 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         String roomNum = room != null ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
         String tenantName = tenant != null ? tenant.getFullName() : "Khách thuê";
 
-        String bankBin = (owner != null && owner.getBankBin() != null) ? owner.getBankBin() : "970422";
-        String accountNo = (owner != null && owner.getBankAccountNo() != null) ? owner.getBankAccountNo() : "0123456789";
-        String accountName = (owner != null && owner.getBankAccountName() != null) ? owner.getBankAccountName() : "NGUYEN VAN CHU";
         String addInfo = String.format(Locale.US, "P%s T%d%d", roomNum, invoice.getMonth(), invoice.getYear());
 
         int elecUsed = invoice.getNewElec() - invoice.getOldElec();
@@ -350,11 +371,16 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         sb.append("Trạng thái: ").append(invoice.isPaid() ? "ĐÃ THANH TOÁN" : "CHƯA THANH TOÁN").append("\n\n");
 
         if (!invoice.isPaid()) {
-            sb.append("🏦 THÔNG TIN CHUYỂN KHOẢN (VIETQR):\n");
-            sb.append("- Ngân hàng: BIN ").append(bankBin).append("\n");
-            sb.append("- Số tài khoản: ").append(accountNo).append("\n");
-            sb.append("- Tên chủ tài khoản: ").append(accountName).append("\n");
-            sb.append("- Nội dung CK bắt buộc: ").append(addInfo).append("\n");
+            if (owner != null && !TextUtils.isEmpty(owner.getBankBin()) && !TextUtils.isEmpty(owner.getBankAccountNo())) {
+                sb.append("🏦 THÔNG TIN CHUYỂN KHOẢN (VIETQR):\n");
+                sb.append("- Ngân hàng: BIN ").append(owner.getBankBin()).append("\n");
+                sb.append("- Số tài khoản: ").append(owner.getBankAccountNo()).append("\n");
+                sb.append("- Tên chủ tài khoản: ").append(!TextUtils.isEmpty(owner.getBankAccountName()) ? owner.getBankAccountName() : "CHU TRO").append("\n");
+                sb.append("- Nội dung CK bắt buộc: ").append(addInfo).append("\n");
+            } else {
+                sb.append("🏦 THÔNG TIN CHUYỂN KHOẢN:\n");
+                sb.append("(Chủ trọ chưa cập nhật tài khoản ngân hàng, vui lòng liên hệ trực tiếp chủ trọ)\n");
+            }
         }
 
         Intent shareIntent = new Intent(Intent.ACTION_SEND);

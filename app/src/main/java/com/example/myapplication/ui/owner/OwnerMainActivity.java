@@ -5,6 +5,8 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.text.TextUtils;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -12,6 +14,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatSpinner;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -35,11 +38,13 @@ import com.example.myapplication.worker.ContractReminderWorker;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -52,7 +57,9 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
     private TextView tvBoardingHouseName;
     private Button btnLogoutOwner;
     private Button btnRevenueStats;
+    private Button btnConfigVietQr;
     private Button btnCheckContractExpiry;
+    private User currentOwner;
 
     private TextView tvTotalRoomsCount;
     private TextView tvVacantRoomsCount;
@@ -116,6 +123,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         tvBoardingHouseName = findViewById(R.id.tvBoardingHouseName);
         btnLogoutOwner = findViewById(R.id.btnLogoutOwner);
         btnRevenueStats = findViewById(R.id.btnRevenueStats);
+        btnConfigVietQr = findViewById(R.id.btnConfigVietQr);
         btnCheckContractExpiry = findViewById(R.id.btnCheckContractExpiry);
 
         tvTotalRoomsCount = findViewById(R.id.tvTotalRoomsCount);
@@ -156,6 +164,8 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
             Intent intent = new Intent(OwnerMainActivity.this, RevenueStatsActivity.class);
             startActivity(intent);
         });
+
+        btnConfigVietQr.setOnClickListener(v -> showConfigVietQrDialog());
 
         btnCheckContractExpiry.setOnClickListener(v -> triggerContractReminderCheck());
 
@@ -226,6 +236,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
             final int finalDebt = debtCount;
 
             runOnUiThread(() -> {
+                currentOwner = owner;
                 if (owner != null && owner.getBoardingHouseName() != null) {
                     tvBoardingHouseName.setText("Khu trọ: " + owner.getBoardingHouseName());
                 }
@@ -276,6 +287,140 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
             tvEmptyRooms.setVisibility(View.GONE);
             rvRooms.setVisibility(View.VISIBLE);
         }
+    }
+
+    private static class BankItem {
+        final String name;
+        final String bin;
+
+        BankItem(String name, String bin) {
+            this.name = name;
+            this.bin = bin;
+        }
+
+        @NonNull
+        @Override
+        public String toString() {
+            return name + " (" + bin + ")";
+        }
+    }
+
+    private void showConfigVietQrDialog() {
+        if (currentOwner == null) {
+            long ownerId = sessionManager.getUserId();
+            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                User u = db.userDao().getUserById(ownerId);
+                runOnUiThread(() -> {
+                    currentOwner = u;
+                    openConfigVietQrDialogActual();
+                });
+            });
+        } else {
+            openConfigVietQrDialogActual();
+        }
+    }
+
+    private void openConfigVietQrDialogActual() {
+        if (isFinishing() || isDestroyed()) return;
+
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_config_vietqr, null);
+        TextInputEditText etBoardingHouseName = dialogView.findViewById(R.id.etDialogBoardingHouseName);
+        AppCompatSpinner spBank = dialogView.findViewById(R.id.spDialogBank);
+        TextInputEditText etBankAccountNo = dialogView.findViewById(R.id.etDialogBankAccountNo);
+        TextInputEditText etBankAccountName = dialogView.findViewById(R.id.etDialogBankAccountName);
+
+        List<BankItem> bankList = new ArrayList<>();
+        bankList.add(new BankItem("MB Bank", "970422"));
+        bankList.add(new BankItem("Vietcombank", "970436"));
+        bankList.add(new BankItem("Techcombank", "970407"));
+        bankList.add(new BankItem("BIDV", "970418"));
+        bankList.add(new BankItem("VietinBank", "970415"));
+        bankList.add(new BankItem("Agribank", "970405"));
+        bankList.add(new BankItem("ACB", "970416"));
+        bankList.add(new BankItem("VPBank", "970432"));
+
+        ArrayAdapter<BankItem> bankAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, bankList);
+        spBank.setAdapter(bankAdapter);
+
+        // Pre-fill existing data
+        if (currentOwner != null) {
+            if (!TextUtils.isEmpty(currentOwner.getBoardingHouseName())) {
+                etBoardingHouseName.setText(currentOwner.getBoardingHouseName());
+            }
+            if (!TextUtils.isEmpty(currentOwner.getBankAccountNo())) {
+                etBankAccountNo.setText(currentOwner.getBankAccountNo());
+            }
+            if (!TextUtils.isEmpty(currentOwner.getBankAccountName())) {
+                etBankAccountName.setText(currentOwner.getBankAccountName());
+            }
+            if (!TextUtils.isEmpty(currentOwner.getBankBin())) {
+                for (int i = 0; i < bankList.size(); i++) {
+                    if (bankList.get(i).bin.equals(currentOwner.getBankBin())) {
+                        spBank.setSelection(i);
+                        break;
+                    }
+                }
+            }
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .setPositiveButton("Lưu cấu hình", null)
+                .setNegativeButton("Hủy", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            Button btnSave = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnSave.setOnClickListener(v -> {
+                String bName = etBoardingHouseName.getText() != null ? etBoardingHouseName.getText().toString().trim() : "";
+                String accNo = etBankAccountNo.getText() != null ? etBankAccountNo.getText().toString().trim() : "";
+                String accName = etBankAccountName.getText() != null ? etBankAccountName.getText().toString().trim() : "";
+
+                if (TextUtils.isEmpty(bName)) {
+                    etBoardingHouseName.setError("Vui lòng nhập tên khu trọ");
+                    etBoardingHouseName.requestFocus();
+                    return;
+                }
+                if (TextUtils.isEmpty(accNo)) {
+                    etBankAccountNo.setError("Vui lòng nhập số tài khoản ngân hàng");
+                    etBankAccountNo.requestFocus();
+                    return;
+                }
+                if (TextUtils.isEmpty(accName)) {
+                    etBankAccountName.setError("Vui lòng nhập tên chủ tài khoản");
+                    etBankAccountName.requestFocus();
+                    return;
+                }
+
+                BankItem selectedBank = (BankItem) spBank.getSelectedItem();
+                String bankBin = selectedBank != null ? selectedBank.bin : "970422";
+
+                if (currentOwner != null) {
+                    currentOwner.setBoardingHouseName(bName);
+                    currentOwner.setBankBin(bankBin);
+                    currentOwner.setBankAccountNo(accNo);
+                    currentOwner.setBankAccountName(accName.toUpperCase(Locale.US));
+
+                    AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                        db.userDao().update(currentOwner);
+                        FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncUser(currentOwner);
+
+                        runOnUiThread(() -> {
+                            tvBoardingHouseName.setText("Khu trọ: " + currentOwner.getBoardingHouseName());
+                            Toast.makeText(OwnerMainActivity.this,
+                                    "Đã lưu cấu hình VietQR thành công!",
+                                    Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                        });
+                    });
+                } else {
+                    dialog.dismiss();
+                }
+            });
+        });
+
+        dialog.show();
     }
 
     @Override
