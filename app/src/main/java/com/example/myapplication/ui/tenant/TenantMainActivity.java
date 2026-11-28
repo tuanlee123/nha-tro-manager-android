@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
@@ -83,6 +84,8 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
+    private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = this::loadTenantData;
+
     private final ActivityResultLauncher<ScanOptions> qrScannerLauncher =
             registerForActivityResult(new ScanContract(), result -> {
                 if (result.getContents() != null) {
@@ -103,6 +106,19 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         setupRecyclerView();
         setupListeners();
         loadTenantData();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        FirestoreSyncManager.getInstance(this).startRealtimeSync();
+        FirestoreSyncManager.getInstance(this).addOnSyncChangeListener(syncChangeListener);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        FirestoreSyncManager.getInstance(this).removeOnSyncChangeListener(syncChangeListener);
     }
 
     @Override
@@ -149,6 +165,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
 
     private void setupListeners() {
         btnLogoutTenant.setOnClickListener(v -> {
+            FirestoreSyncManager.getInstance(TenantMainActivity.this).stopRealtimeSync();
             sessionManager.logout();
             Intent intent = new Intent(TenantMainActivity.this, LoginActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -186,12 +203,12 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
             if (currentTenant == null) return;
 
             Long roomId = currentTenant.getRoomId();
-            User owner = db.userDao().getFirstOwner();
 
             if (roomId == null || roomId <= 0) {
                 // State 1: No room
                 currentRoom = null;
                 currentContract = null;
+                User owner = db.userDao().getFirstOwner();
 
                 runOnUiThread(() -> {
                     sessionManager.updateRoomId(null);
@@ -211,6 +228,15 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 currentContract = db.contractDao().getActiveContractByRoom(roomId);
                 List<Invoice> invoices = db.invoiceDao().getInvoicesByRoom(roomId);
 
+                User owner = null;
+                if (currentRoom != null && currentRoom.getOwnerId() > 0) {
+                    owner = db.userDao().getUserById(currentRoom.getOwnerId());
+                }
+                if (owner == null) {
+                    owner = db.userDao().getFirstOwner();
+                }
+                final User finalOwner = owner;
+
                 Map<Long, String> map = new HashMap<>();
                 if (currentRoom != null) {
                     map.put(currentRoom.getId(), currentRoom.getRoomNumber());
@@ -222,8 +248,8 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                     layoutHasRoom.setVisibility(View.VISIBLE);
                     btnLeaveRoomTenant.setVisibility(View.VISIBLE);
 
-                    if (owner != null && owner.getBoardingHouseName() != null) {
-                        tvTenantBoardingHouse.setText(owner.getBoardingHouseName());
+                    if (finalOwner != null && finalOwner.getBoardingHouseName() != null) {
+                        tvTenantBoardingHouse.setText(finalOwner.getBoardingHouseName());
                     }
 
                     bindRoomData();
@@ -328,21 +354,26 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
             long userId = sessionManager.getUserId();
             User user = db.userDao().getUserById(userId);
 
+            long ownerId = room.getOwnerId();
             if (user != null) {
                 user.setRoomId(room.getId());
                 db.userDao().update(user);
+                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncUser(user);
             }
 
             // Update room status
             room.setStatus("DANG_THUE");
             db.roomDao().update(room);
+            FirestoreSyncManager.getInstance(TenantMainActivity.this).syncRoom(room);
 
             // Check / create active contract
             Contract activeContract = db.contractDao().getActiveContractByRoom(room.getId());
             if (activeContract == null) {
                 long now = System.currentTimeMillis();
                 long sixMonthsLater = now + (180L * 24 * 60 * 60 * 1000);
+                long newContractId = System.currentTimeMillis();
                 Contract newContract = new Contract(
+                        ownerId,
                         room.getId(),
                         userId,
                         now,
@@ -350,7 +381,15 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         room.getBasePrice(),
                         true
                 );
+                newContract.setId(newContractId);
                 db.contractDao().insert(newContract);
+                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncContract(newContract);
+            } else {
+                if (activeContract.getOwnerId() <= 0) {
+                    activeContract.setOwnerId(ownerId);
+                    db.contractDao().update(activeContract);
+                }
+                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncContract(activeContract);
             }
 
             sessionManager.updateRoomId(room.getId());
@@ -377,6 +416,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         if (user != null) {
                             user.setRoomId(null);
                             db.userDao().update(user);
+                            FirestoreSyncManager.getInstance(TenantMainActivity.this).syncUser(user);
                         }
 
                         // Regenerate token & set status
@@ -385,10 +425,12 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         currentRoom.setStatus("TRONG");
                         currentRoom.setQrJoinToken(newToken);
                         db.roomDao().update(currentRoom);
+                        FirestoreSyncManager.getInstance(TenantMainActivity.this).syncRoom(currentRoom);
 
                         if (currentContract != null) {
                             currentContract.setActive(false);
                             db.contractDao().update(currentContract);
+                            FirestoreSyncManager.getInstance(TenantMainActivity.this).syncContract(currentContract);
                         }
 
                         sessionManager.updateRoomId(null);

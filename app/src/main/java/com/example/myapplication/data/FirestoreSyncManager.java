@@ -1,0 +1,390 @@
+package com.example.myapplication.data;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import androidx.annotation.Nullable;
+
+import com.example.myapplication.data.database.AppDatabase;
+import com.example.myapplication.data.entity.Contract;
+import com.example.myapplication.data.entity.Invoice;
+import com.example.myapplication.data.entity.Room;
+import com.example.myapplication.data.entity.User;
+import com.google.firebase.firestore.DocumentChange;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.WriteBatch;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+public class FirestoreSyncManager {
+
+    private static final String TAG = "FirestoreSyncManager";
+
+    public static final String COLLECTION_USERS = "users";
+    public static final String COLLECTION_ROOMS = "rooms";
+    public static final String COLLECTION_CONTRACTS = "contracts";
+    public static final String COLLECTION_INVOICES = "invoices";
+
+    public interface OnSyncChangeListener {
+        void onDataChanged();
+    }
+
+    public interface OnUserFetchCallback {
+        void onUserFetched(@Nullable User user);
+    }
+
+    private static volatile FirestoreSyncManager instance;
+
+    private final FirebaseFirestore firestore;
+    private final AppDatabase db;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    private final List<OnSyncChangeListener> syncListeners = new CopyOnWriteArrayList<>();
+
+    private ListenerRegistration usersListener;
+    private ListenerRegistration roomsListener;
+    private ListenerRegistration contractsListener;
+    private ListenerRegistration invoicesListener;
+
+    private boolean isListening = false;
+
+    private FirestoreSyncManager(Context context) {
+        firestore = FirebaseFirestore.getInstance();
+        db = AppDatabase.getInstance(context);
+    }
+
+    public static FirestoreSyncManager getInstance(Context context) {
+        if (instance == null) {
+            synchronized (FirestoreSyncManager.class) {
+                if (instance == null) {
+                    instance = new FirestoreSyncManager(context.getApplicationContext());
+                }
+            }
+        }
+        return instance;
+    }
+
+    public void addOnSyncChangeListener(OnSyncChangeListener listener) {
+        if (listener != null && !syncListeners.contains(listener)) {
+            syncListeners.add(listener);
+        }
+    }
+
+    public void removeOnSyncChangeListener(OnSyncChangeListener listener) {
+        if (listener != null) {
+            syncListeners.remove(listener);
+        }
+    }
+
+    private void notifyDataChanged() {
+        mainHandler.post(() -> {
+            for (OnSyncChangeListener listener : syncListeners) {
+                try {
+                    listener.onDataChanged();
+                } catch (Exception e) {
+                    Log.e(TAG, "Error notifying sync listener", e);
+                }
+            }
+        });
+    }
+
+    public synchronized void startRealtimeSync() {
+        if (isListening) return;
+        isListening = true;
+
+        // 1. Listen to USERS collection
+        usersListener = firestore.collection(COLLECTION_USERS)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        Log.e(TAG, "Users listener error", error);
+                        return;
+                    }
+                    if (snapshots != null) {
+                        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                            boolean hasChanges = false;
+                            for (DocumentChange dc : snapshots.getDocumentChanges()) {
+                                User u = dc.getDocument().toObject(User.class);
+                                if (u != null) {
+                                    if (dc.getType() == DocumentChange.Type.ADDED ||
+                                            dc.getType() == DocumentChange.Type.MODIFIED) {
+                                        db.userDao().insert(u);
+                                        hasChanges = true;
+                                    } else if (dc.getType() == DocumentChange.Type.REMOVED) {
+                                        db.userDao().deleteById(u.getId());
+                                        hasChanges = true;
+                                    }
+                                }
+                            }
+                            if (hasChanges) {
+                                notifyDataChanged();
+                            }
+                        });
+                    }
+                });
+
+        // 2. Listen to ROOMS collection
+        roomsListener = firestore.collection(COLLECTION_ROOMS)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        Log.e(TAG, "Rooms listener error", error);
+                        return;
+                    }
+                    if (snapshots != null) {
+                        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                            boolean hasChanges = false;
+                            for (DocumentChange dc : snapshots.getDocumentChanges()) {
+                                Room r = dc.getDocument().toObject(Room.class);
+                                if (r != null) {
+                                    if (dc.getType() == DocumentChange.Type.ADDED ||
+                                            dc.getType() == DocumentChange.Type.MODIFIED) {
+                                        db.roomDao().insert(r);
+                                        hasChanges = true;
+                                    } else if (dc.getType() == DocumentChange.Type.REMOVED) {
+                                        db.roomDao().deleteById(r.getId());
+                                        hasChanges = true;
+                                    }
+                                }
+                            }
+                            if (hasChanges) {
+                                notifyDataChanged();
+                            }
+                        });
+                    }
+                });
+
+        // 3. Listen to CONTRACTS collection
+        contractsListener = firestore.collection(COLLECTION_CONTRACTS)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        Log.e(TAG, "Contracts listener error", error);
+                        return;
+                    }
+                    if (snapshots != null) {
+                        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                            boolean hasChanges = false;
+                            for (DocumentChange dc : snapshots.getDocumentChanges()) {
+                                Contract c = dc.getDocument().toObject(Contract.class);
+                                if (c != null) {
+                                    if (dc.getType() == DocumentChange.Type.ADDED ||
+                                            dc.getType() == DocumentChange.Type.MODIFIED) {
+                                        db.contractDao().insert(c);
+                                        hasChanges = true;
+                                    } else if (dc.getType() == DocumentChange.Type.REMOVED) {
+                                        db.contractDao().deleteById(c.getId());
+                                        hasChanges = true;
+                                    }
+                                }
+                            }
+                            if (hasChanges) {
+                                notifyDataChanged();
+                            }
+                        });
+                    }
+                });
+
+        // 4. Listen to INVOICES collection
+        invoicesListener = firestore.collection(COLLECTION_INVOICES)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        Log.e(TAG, "Invoices listener error", error);
+                        return;
+                    }
+                    if (snapshots != null) {
+                        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                            boolean hasChanges = false;
+                            for (DocumentChange dc : snapshots.getDocumentChanges()) {
+                                Invoice inv = dc.getDocument().toObject(Invoice.class);
+                                if (inv != null) {
+                                    if (dc.getType() == DocumentChange.Type.ADDED ||
+                                            dc.getType() == DocumentChange.Type.MODIFIED) {
+                                        db.invoiceDao().insert(inv);
+                                        hasChanges = true;
+                                    } else if (dc.getType() == DocumentChange.Type.REMOVED) {
+                                        db.invoiceDao().deleteById(inv.getId());
+                                        hasChanges = true;
+                                    }
+                                }
+                            }
+                            if (hasChanges) {
+                                notifyDataChanged();
+                            }
+                        });
+                    }
+                });
+
+        Log.d(TAG, "Realtime listeners started for all collections.");
+    }
+
+    public synchronized void stopRealtimeSync() {
+        if (!isListening) return;
+        if (usersListener != null) {
+            usersListener.remove();
+            usersListener = null;
+        }
+        if (roomsListener != null) {
+            roomsListener.remove();
+            roomsListener = null;
+        }
+        if (contractsListener != null) {
+            contractsListener.remove();
+            contractsListener = null;
+        }
+        if (invoicesListener != null) {
+            invoicesListener.remove();
+            invoicesListener = null;
+        }
+        isListening = false;
+        Log.d(TAG, "Realtime listeners stopped.");
+    }
+
+    // --- PUSH OPERATIONS ---
+
+    public void syncUser(User user) {
+        if (user == null || user.getId() <= 0) return;
+        firestore.collection(COLLECTION_USERS)
+                .document(String.valueOf(user.getId()))
+                .set(user)
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Synced user " + user.getId()))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to sync user", e));
+    }
+
+    public void syncRoom(Room room) {
+        if (room == null || room.getId() <= 0) return;
+        firestore.collection(COLLECTION_ROOMS)
+                .document(String.valueOf(room.getId()))
+                .set(room)
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Synced room " + room.getId()))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to sync room", e));
+    }
+
+    public void deleteRoom(long roomId) {
+        if (roomId <= 0) return;
+        firestore.collection(COLLECTION_ROOMS)
+                .document(String.valueOf(roomId))
+                .delete()
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Deleted room from cloud " + roomId))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to delete room from cloud", e));
+    }
+
+    public void syncContract(Contract contract) {
+        if (contract == null || contract.getId() <= 0) return;
+        firestore.collection(COLLECTION_CONTRACTS)
+                .document(String.valueOf(contract.getId()))
+                .set(contract)
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Synced contract " + contract.getId()))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to sync contract", e));
+    }
+
+    public void deleteContract(long contractId) {
+        if (contractId <= 0) return;
+        firestore.collection(COLLECTION_CONTRACTS)
+                .document(String.valueOf(contractId))
+                .delete()
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Deleted contract from cloud " + contractId))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to delete contract from cloud", e));
+    }
+
+    public void syncInvoice(Invoice invoice) {
+        if (invoice == null || invoice.getId() <= 0) return;
+        firestore.collection(COLLECTION_INVOICES)
+                .document(String.valueOf(invoice.getId()))
+                .set(invoice)
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Synced invoice " + invoice.getId()))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to sync invoice", e));
+    }
+
+    public void deleteInvoice(long invoiceId) {
+        if (invoiceId <= 0) return;
+        firestore.collection(COLLECTION_INVOICES)
+                .document(String.valueOf(invoiceId))
+                .delete()
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Deleted invoice from cloud " + invoiceId))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to delete invoice from cloud", e));
+    }
+
+    // --- CROSS-DEVICE USER FETCH ---
+
+    public void fetchAndSaveUserByPhone(String phone, OnUserFetchCallback callback) {
+        firestore.collection(COLLECTION_USERS)
+                .whereEqualTo("phone", phone)
+                .limit(1)
+                .get()
+                .addOnSuccessListener(querySnapshot -> {
+                    if (!querySnapshot.isEmpty()) {
+                        DocumentSnapshot doc = querySnapshot.getDocuments().get(0);
+                        User remoteUser = doc.toObject(User.class);
+                        if (remoteUser != null) {
+                            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                                db.userDao().insert(remoteUser);
+                                if (callback != null) {
+                                    mainHandler.post(() -> callback.onUserFetched(remoteUser));
+                                }
+                            });
+                            return;
+                        }
+                    }
+                    if (callback != null) {
+                        mainHandler.post(() -> callback.onUserFetched(null));
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error fetching user by phone from Firestore", e);
+                    if (callback != null) {
+                        mainHandler.post(() -> callback.onUserFetched(null));
+                    }
+                });
+    }
+
+    // --- BULK SYNC ALL DATA (SEED / RESTORE) ---
+
+    public void syncAllLocalDataToFirestore(@Nullable Runnable onComplete) {
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            List<User> users = db.userDao().getAllUsers();
+            List<Room> rooms = db.roomDao().getAllRooms();
+            List<Contract> contracts = db.contractDao().getAllContracts();
+            List<Invoice> invoices = db.invoiceDao().getAllInvoices();
+
+            WriteBatch batch = firestore.batch();
+
+            if (users != null) {
+                for (User u : users) {
+                    batch.set(firestore.collection(COLLECTION_USERS).document(String.valueOf(u.getId())), u);
+                }
+            }
+            if (rooms != null) {
+                for (Room r : rooms) {
+                    batch.set(firestore.collection(COLLECTION_ROOMS).document(String.valueOf(r.getId())), r);
+                }
+            }
+            if (contracts != null) {
+                for (Contract c : contracts) {
+                    batch.set(firestore.collection(COLLECTION_CONTRACTS).document(String.valueOf(c.getId())), c);
+                }
+            }
+            if (invoices != null) {
+                for (Invoice inv : invoices) {
+                    batch.set(firestore.collection(COLLECTION_INVOICES).document(String.valueOf(inv.getId())), inv);
+                }
+            }
+
+            batch.commit()
+                    .addOnSuccessListener(aVoid -> {
+                        Log.d(TAG, "All local data successfully synced to Firestore batch!");
+                        if (onComplete != null) {
+                            mainHandler.post(onComplete);
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e(TAG, "Failed to commit batch to Firestore", e);
+                        if (onComplete != null) {
+                            mainHandler.post(onComplete);
+                        }
+                    });
+        });
+    }
+}

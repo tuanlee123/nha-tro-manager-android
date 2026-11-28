@@ -215,15 +215,5 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="24dp"
-            android:text="* Gợi ý test: Nhập mã JOIN101 để vào Phòng 101 mẫu"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp"
-            android:textStyle="italic" />
-
     </LinearLayout>
 </ScrollView>

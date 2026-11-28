@@ -8,8 +8,10 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Room;
+import com.example.myapplication.utils.SessionManager;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 
@@ -33,6 +35,7 @@ public class RoomFormActivity extends AppCompatActivity {
     private MaterialButton btnSaveRoom;
 
     private AppDatabase db;
+    private SessionManager sessionManager;
     private long roomId = -1L;
     private Room existingRoom = null;
 
@@ -42,6 +45,7 @@ public class RoomFormActivity extends AppCompatActivity {
         setContentView(R.layout.activity_room_form);
 
         db = AppDatabase.getInstance(this);
+        sessionManager = new SessionManager(this);
         roomId = getIntent().getLongExtra(EXTRA_ROOM_ID, -1L);
 
         initViews();
@@ -135,20 +139,23 @@ public class RoomFormActivity extends AppCompatActivity {
         }
 
         final String finalToken = tokenStr;
+        long ownerId = sessionManager.getUserId();
 
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            Room duplicate = db.roomDao().getRoomByNumber(roomNumber);
+            Room duplicate = db.roomDao().getRoomByOwnerAndNumber(ownerId, roomNumber);
             if (duplicate != null && (existingRoom == null || duplicate.getId() != existingRoom.getId())) {
                 runOnUiThread(() -> {
-                    etRoomNumber.setError("Số phòng này đã tồn tại!");
+                    etRoomNumber.setError("Số phòng này đã tồn tại trong dãy trọ của bạn!");
                     etRoomNumber.requestFocus();
                 });
                 return;
             }
 
             if (existingRoom == null) {
-                // Insert new room
+                // Insert new room with timestamp ID and ownerId
+                long newRoomId = System.currentTimeMillis();
                 Room newRoom = new Room(
+                        ownerId,
                         roomNumber,
                         basePrice,
                         elecPrice,
@@ -160,13 +167,19 @@ public class RoomFormActivity extends AppCompatActivity {
                         "TRONG",
                         finalToken
                 );
+                newRoom.setId(newRoomId);
                 db.roomDao().insert(newRoom);
+                FirestoreSyncManager.getInstance(RoomFormActivity.this).syncRoom(newRoom);
+
                 runOnUiThread(() -> {
                     Toast.makeText(RoomFormActivity.this, "Đã thêm phòng " + roomNumber + " thành công!", Toast.LENGTH_SHORT).show();
                     finish();
                 });
             } else {
                 // Update existing room
+                if (existingRoom.getOwnerId() <= 0) {
+                    existingRoom.setOwnerId(ownerId);
+                }
                 existingRoom.setRoomNumber(roomNumber);
                 existingRoom.setBasePrice(basePrice);
                 existingRoom.setElecUnitPrice(elecPrice);
@@ -178,6 +191,8 @@ public class RoomFormActivity extends AppCompatActivity {
                 existingRoom.setQrJoinToken(finalToken);
 
                 db.roomDao().update(existingRoom);
+                FirestoreSyncManager.getInstance(RoomFormActivity.this).syncRoom(existingRoom);
+
                 runOnUiThread(() -> {
                     Toast.makeText(RoomFormActivity.this, "Cập nhật phòng " + roomNumber + " thành công!", Toast.LENGTH_SHORT).show();
                     finish();

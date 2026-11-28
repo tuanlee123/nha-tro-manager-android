@@ -8,6 +8,7 @@ public class Contract {
     @PrimaryKey(autoGenerate = true)
     private long id;
 
+    private long ownerId; // ID of the OWNER who manages this contract
     private long roomId;
     private long tenantId;
     private long startDate; // timestamp
@@ -27,12 +28,30 @@ public class Contract {
         this.isActive = isActive;
     }
 
+    public Contract(long ownerId, long roomId, long tenantId, long startDate, long endDate, double depositAmount, boolean isActive) {
+        this.ownerId = ownerId;
+        this.roomId = roomId;
+        this.tenantId = tenantId;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.depositAmount = depositAmount;
+        this.isActive = isActive;
+    }
+
     public long getId() {
         return id;
     }
 
     public void setId(long id) {
         this.id = id;
+    }
+
+    public long getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(long ownerId) {
+        this.ownerId = ownerId;
     }
 
     public long getRoomId() {

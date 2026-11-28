@@ -11,11 +11,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.ui.invoice.InvoiceDetailActivity;
 import com.example.myapplication.ui.invoice.InvoiceHistoryAdapter;
+import com.example.myapplication.utils.SessionManager;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 
@@ -43,11 +45,14 @@ public class RevenueStatsActivity extends AppCompatActivity implements InvoiceHi
     private RecyclerView rvInvoiceHistory;
 
     private AppDatabase db;
+    private SessionManager sessionManager;
     private InvoiceHistoryAdapter adapter;
 
     private final List<Invoice> allInvoices = new ArrayList<>();
     private final Map<Long, String> roomNumberMap = new HashMap<>();
     private final DecimalFormat df = new DecimalFormat("#,###");
+
+    private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = this::loadInvoiceAndStatsData;
 
     private int currentFilterId = R.id.chipFilterAllInvoices;
 
@@ -57,11 +62,25 @@ public class RevenueStatsActivity extends AppCompatActivity implements InvoiceHi
         setContentView(R.layout.activity_revenue_stats);
 
         db = AppDatabase.getInstance(this);
+        sessionManager = new SessionManager(this);
 
         initViews();
         setupRecyclerView();
         setupListeners();
         loadInvoiceAndStatsData();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        FirestoreSyncManager.getInstance(this).startRealtimeSync();
+        FirestoreSyncManager.getInstance(this).addOnSyncChangeListener(syncChangeListener);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        FirestoreSyncManager.getInstance(this).removeOnSyncChangeListener(syncChangeListener);
     }
 
     @Override
@@ -107,8 +126,10 @@ public class RevenueStatsActivity extends AppCompatActivity implements InvoiceHi
     }
 
     private void loadInvoiceAndStatsData() {
+        long ownerId = sessionManager.getUserId();
+        if (ownerId <= 0) return;
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            List<Room> rooms = db.roomDao().getAllRooms();
+            List<Room> rooms = db.roomDao().getRoomsByOwner(ownerId);
             Map<Long, String> map = new HashMap<>();
             if (rooms != null) {
                 for (Room r : rooms) {
@@ -116,7 +137,7 @@ public class RevenueStatsActivity extends AppCompatActivity implements InvoiceHi
                 }
             }
 
-            List<Invoice> invoices = db.invoiceDao().getAllInvoices();
+            List<Invoice> invoices = db.invoiceDao().getInvoicesByOwner(ownerId);
             double paidSum = 0.0;
             double debtSum = 0.0;
 

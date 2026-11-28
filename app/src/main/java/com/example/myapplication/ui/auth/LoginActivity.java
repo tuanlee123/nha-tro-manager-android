@@ -11,11 +11,10 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.User;
 import com.example.myapplication.ui.owner.OwnerMainActivity;
-import com.example.myapplication.ui.tenant.JoinRoomActivity;
-import com.example.myapplication.ui.tenant.TenantDashboardActivity;
 import com.example.myapplication.ui.tenant.TenantMainActivity;
 import com.example.myapplication.utils.SessionManager;
 
@@ -25,9 +24,6 @@ public class LoginActivity extends AppCompatActivity {
     private EditText etPassword;
     private Button btnLogin;
     private TextView tvGoToRegister;
-    private Button btnQuickFillOwner;
-    private Button btnQuickFillTenant;
-    private Button btnSeedData;
 
     private AppDatabase db;
     private SessionManager sessionManager;
@@ -48,8 +44,8 @@ public class LoginActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_login);
 
-        // Ensure database has default test data
-        AppDatabase.getDatabaseWriteExecutor().execute(() -> AppDatabase.seedInitialData(db));
+        // Start Firestore real-time synchronization
+        FirestoreSyncManager.getInstance(this).startRealtimeSync();
 
         initViews();
         setupListeners();
@@ -60,9 +56,6 @@ public class LoginActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
         tvGoToRegister = findViewById(R.id.tvGoToRegister);
-        btnQuickFillOwner = findViewById(R.id.btnQuickFillOwner);
-        btnQuickFillTenant = findViewById(R.id.btnQuickFillTenant);
-        btnSeedData = findViewById(R.id.btnSeedData);
     }
 
     private void setupListeners() {
@@ -71,30 +64,6 @@ public class LoginActivity extends AppCompatActivity {
         tvGoToRegister.setOnClickListener(v -> {
             Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
             startActivity(intent);
-        });
-
-        btnQuickFillOwner.setOnClickListener(v -> {
-            etPhone.setText("0900000001");
-            etPassword.setText("123456");
-        });
-
-        btnQuickFillTenant.setOnClickListener(v -> {
-            etPhone.setText("0900000002");
-            etPassword.setText("123456");
-        });
-
-        btnSeedData.setOnClickListener(v -> {
-            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                db.clearAllTables();
-                AppDatabase.seedInitialData(db);
-                runOnUiThread(() -> {
-                    Toast.makeText(LoginActivity.this,
-                            "Đã khởi tạo lại toàn bộ dữ liệu mẫu!\nChủ trọ: 0900000001 / 123456\nKhách thuê: 0900000002 / 123456\nMã phòng: JOIN101",
-                            Toast.LENGTH_LONG).show();
-                    etPhone.setText("0900000001");
-                    etPassword.setText("123456");
-                });
-            });
         });
     }
 
@@ -118,28 +87,40 @@ public class LoginActivity extends AppCompatActivity {
 
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
             User user = db.userDao().login(phone, password);
-            runOnUiThread(() -> {
-                btnLogin.setEnabled(true);
-                if (user == null) {
-                    Toast.makeText(LoginActivity.this,
-                            "Số điện thoại hoặc mật khẩu không chính xác!",
-                            Toast.LENGTH_SHORT).show();
-                } else {
-                    sessionManager.createLoginSession(
-                            user.getId(),
-                            user.getRole(),
-                            user.getRoomId(),
-                            user.getFullName(),
-                            user.getPhone()
-                    );
-                    Toast.makeText(LoginActivity.this,
-                            "Đăng nhập thành công! Xin chào " + user.getFullName(),
-                            Toast.LENGTH_SHORT).show();
-                    navigateByRole(user.getRole(), user.getRoomId() != null ? user.getRoomId() : -1L);
-                    finish();
-                }
-            });
+            if (user != null) {
+                runOnUiThread(() -> {
+                    btnLogin.setEnabled(true);
+                    onLoginSuccess(user);
+                });
+            } else {
+                // Check if user exists on Cloud Firestore (for cross-device login)
+                FirestoreSyncManager.getInstance(LoginActivity.this).fetchAndSaveUserByPhone(phone, remoteUser -> {
+                    btnLogin.setEnabled(true);
+                    if (remoteUser != null && password.equals(remoteUser.getPassword())) {
+                        onLoginSuccess(remoteUser);
+                    } else {
+                        Toast.makeText(LoginActivity.this,
+                                "Số điện thoại hoặc mật khẩu không chính xác!",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
         });
+    }
+
+    private void onLoginSuccess(User user) {
+        sessionManager.createLoginSession(
+                user.getId(),
+                user.getRole(),
+                user.getRoomId(),
+                user.getFullName(),
+                user.getPhone()
+        );
+        Toast.makeText(LoginActivity.this,
+                "Đăng nhập thành công! Xin chào " + user.getFullName(),
+                Toast.LENGTH_SHORT).show();
+        navigateByRole(user.getRole(), user.getRoomId() != null ? user.getRoomId() : -1L);
+        finish();
     }
 
     private void navigateByRole(String role, long roomId) {

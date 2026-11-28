@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
@@ -85,6 +86,8 @@ public class RoomDetailContractActivity extends AppCompatActivity {
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
+    private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = this::loadRoomAndContractData;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -102,6 +105,19 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         initViews();
         setupListeners();
         loadRoomAndContractData();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        FirestoreSyncManager.getInstance(this).startRealtimeSync();
+        FirestoreSyncManager.getInstance(this).addOnSyncChangeListener(syncChangeListener);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        FirestoreSyncManager.getInstance(this).removeOnSyncChangeListener(syncChangeListener);
     }
 
     @Override
@@ -307,6 +323,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
 
                     AppDatabase.getDatabaseWriteExecutor().execute(() -> {
                         db.roomDao().update(room);
+                        FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncRoom(room);
                         runOnUiThread(() -> {
                             tvDetailQrToken.setText(newToken);
                             renderQrCodeBitmap(newToken);
@@ -384,8 +401,10 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                 User tenant = db.userDao().getUserByPhone(phone);
                 long tenantId;
                 if (tenant == null) {
+                    tenantId = System.currentTimeMillis();
                     tenant = new User(name, phone, "123456", "TENANT", idCard, null, null, null, null, room.getId());
-                    tenantId = db.userDao().insert(tenant);
+                    tenant.setId(tenantId);
+                    db.userDao().insert(tenant);
                 } else {
                     tenant.setFullName(name);
                     tenant.setIdCard(idCard);
@@ -393,16 +412,20 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                     db.userDao().update(tenant);
                     tenantId = tenant.getId();
                 }
+                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(tenant);
 
                 // Deactivate any existing contracts for this room
                 Contract old = db.contractDao().getActiveContractByRoom(room.getId());
                 if (old != null) {
                     old.setActive(false);
                     db.contractDao().update(old);
+                    FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncContract(old);
                 }
 
-                // Create new contract
+                // Create new contract with ownerId and unique ID
+                long newContractId = System.currentTimeMillis();
                 Contract newContract = new Contract(
+                        room.getOwnerId(),
                         room.getId(),
                         tenantId,
                         calStart.getTimeInMillis(),
@@ -410,10 +433,13 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                         finalDeposit,
                         true
                 );
+                newContract.setId(newContractId);
                 db.contractDao().insert(newContract);
+                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncContract(newContract);
 
                 room.setStatus("DANG_THUE");
                 db.roomDao().update(room);
+                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncRoom(room);
 
                 runOnUiThread(() -> {
                     Toast.makeText(this, "Đã lập hợp đồng thành công!", Toast.LENGTH_SHORT).show();
@@ -484,6 +510,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
 
             AppDatabase.getDatabaseWriteExecutor().execute(() -> {
                 db.contractDao().update(activeContract);
+                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncContract(activeContract);
                 runOnUiThread(() -> {
                     Toast.makeText(this, "Đã cập nhật hợp đồng!", Toast.LENGTH_SHORT).show();
                     loadRoomAndContractData();
@@ -504,12 +531,14 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                         if (activeContract != null) {
                             activeContract.setActive(false);
                             db.contractDao().update(activeContract);
+                            FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncContract(activeContract);
                         }
 
                         // Remove roomId from current tenant
                         if (currentTenant != null) {
                             currentTenant.setRoomId(null);
                             db.userDao().update(currentTenant);
+                            FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(currentTenant);
                         }
 
                         // Regenerate QR join token & set status TRONG
@@ -518,6 +547,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                         room.setStatus("TRONG");
                         room.setQrJoinToken(newToken);
                         db.roomDao().update(room);
+                        FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncRoom(room);
 
                         runOnUiThread(() -> {
                             Toast.makeText(this, "Đã thanh lý hợp đồng và trả phòng thành công!", Toast.LENGTH_SHORT).show();

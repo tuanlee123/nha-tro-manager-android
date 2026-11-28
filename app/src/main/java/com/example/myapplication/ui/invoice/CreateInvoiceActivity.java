@@ -11,6 +11,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
@@ -327,7 +328,9 @@ public class CreateInvoiceActivity extends AppCompatActivity {
         btnSubmitInvoice.setEnabled(false);
 
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            long newInvoiceId = System.currentTimeMillis();
             Invoice invoice = new Invoice(
+                    room.getOwnerId(),
                     room.getId(),
                     month,
                     year,
@@ -346,8 +349,10 @@ public class CreateInvoiceActivity extends AppCompatActivity {
                     0L,
                     System.currentTimeMillis()
             );
+            invoice.setId(newInvoiceId);
 
             long invoiceId = db.invoiceDao().insert(invoice);
+            FirestoreSyncManager.getInstance(CreateInvoiceActivity.this).syncInvoice(invoice);
 
             runOnUiThread(() -> {
                 Toast.makeText(CreateInvoiceActivity.this,

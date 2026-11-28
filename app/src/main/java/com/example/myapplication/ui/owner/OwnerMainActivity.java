@@ -22,6 +22,7 @@ import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
@@ -75,6 +76,8 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
     private final List<RoomAdapter.RoomItem> allRoomItems = new ArrayList<>();
     private int currentFilterId = R.id.chipAll;
 
+    private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = this::loadOwnerAndRoomData;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -87,6 +90,19 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         setupRecyclerView();
         setupListeners();
         schedulePeriodicContractReminder();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        FirestoreSyncManager.getInstance(this).startRealtimeSync();
+        FirestoreSyncManager.getInstance(this).addOnSyncChangeListener(syncChangeListener);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        FirestoreSyncManager.getInstance(this).removeOnSyncChangeListener(syncChangeListener);
     }
 
     @Override
@@ -128,6 +144,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
     private void setupListeners() {
         btnLogoutOwner.setOnClickListener(v -> {
+            FirestoreSyncManager.getInstance(OwnerMainActivity.this).stopRealtimeSync();
             sessionManager.logout();
             Intent intent = new Intent(OwnerMainActivity.this, LoginActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -160,10 +177,11 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
     private void loadOwnerAndRoomData() {
         long ownerId = sessionManager.getUserId();
+        if (ownerId <= 0) return;
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
             User owner = db.userDao().getUserById(ownerId);
-            List<Room> rooms = db.roomDao().getAllRooms();
-            List<Long> debtRoomIds = db.invoiceDao().getRoomIdsWithUnpaidInvoices();
+            List<Room> rooms = db.roomDao().getRoomsByOwner(ownerId);
+            List<Long> debtRoomIds = db.invoiceDao().getRoomIdsWithUnpaidInvoicesByOwner(ownerId);
             Set<Long> debtSet = new HashSet<>();
             if (debtRoomIds != null) {
                 debtSet.addAll(debtRoomIds);
@@ -171,7 +189,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
             // Build map of room -> tenant name
             Map<Long, String> tenantNameMap = new HashMap<>();
-            List<Contract> activeContracts = db.contractDao().getAllActiveContracts();
+            List<Contract> activeContracts = db.contractDao().getActiveContractsByOwner(ownerId);
             if (activeContracts != null) {
                 for (Contract c : activeContracts) {
                     User tenant = db.userDao().getUserById(c.getTenantId());
@@ -310,13 +328,29 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
                             for (User t : tenants) {
                                 t.setRoomId(null);
                                 db.userDao().update(t);
+                                FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncUser(t);
                             }
                         }
-                        // Delete contracts & invoices
+                        // Delete contracts & invoices locally & on cloud
+                        List<Contract> contracts = db.contractDao().getContractsByRoom(room.getId());
+                        if (contracts != null) {
+                            for (Contract c : contracts) {
+                                FirestoreSyncManager.getInstance(OwnerMainActivity.this).deleteContract(c.getId());
+                            }
+                        }
                         db.contractDao().deleteByRoomId(room.getId());
+
+                        List<Invoice> invoices = db.invoiceDao().getInvoicesByRoom(room.getId());
+                        if (invoices != null) {
+                            for (Invoice inv : invoices) {
+                                FirestoreSyncManager.getInstance(OwnerMainActivity.this).deleteInvoice(inv.getId());
+                            }
+                        }
                         db.invoiceDao().deleteByRoomId(room.getId());
-                        // Delete room
+
+                        // Delete room locally & on cloud
                         db.roomDao().delete(room);
+                        FirestoreSyncManager.getInstance(OwnerMainActivity.this).deleteRoom(room.getId());
 
                         runOnUiThread(() -> {
                             Toast.makeText(this, "Đã xóa phòng " + room.getRoomNumber(), Toast.LENGTH_SHORT).show();

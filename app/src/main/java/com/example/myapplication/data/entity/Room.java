@@ -8,6 +8,7 @@ public class Room {
     @PrimaryKey(autoGenerate = true)
     private long id;
 
+    private long ownerId; // ID of the OWNER who owns this room
     private String roomNumber; // e.g. "101"
     private double basePrice;
     private double elecUnitPrice;
@@ -37,12 +38,36 @@ public class Room {
         this.qrJoinToken = qrJoinToken;
     }
 
+    public Room(long ownerId, String roomNumber, double basePrice, double elecUnitPrice, double waterUnitPrice,
+                double wifiFee, double garbageFee, double bikeUnitPrice, int currentBikeCount,
+                String status, String qrJoinToken) {
+        this.ownerId = ownerId;
+        this.roomNumber = roomNumber;
+        this.basePrice = basePrice;
+        this.elecUnitPrice = elecUnitPrice;
+        this.waterUnitPrice = waterUnitPrice;
+        this.wifiFee = wifiFee;
+        this.garbageFee = garbageFee;
+        this.bikeUnitPrice = bikeUnitPrice;
+        this.currentBikeCount = currentBikeCount;
+        this.status = status;
+        this.qrJoinToken = qrJoinToken;
+    }
+
     public long getId() {
         return id;
     }
 
     public void setId(long id) {
         this.id = id;
+    }
+
+    public long getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(long ownerId) {
+        this.ownerId = ownerId;
     }
 
     public String getRoomNumber() {

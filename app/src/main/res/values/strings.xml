@@ -27,7 +27,7 @@
     <string name="title_join_room">Vào Phòng Trọ</string>
     <string name="subtitle_join_room">Quét mã QR do chủ trọ cung cấp hoặc nhập mã phòng thủ công</string>
     <string name="btn_scan_qr">QUÉT MÃ QR TỪ CHỦ TRỌ</string>
-    <string name="hint_room_token">Ví dụ: JOIN101</string>
+    <string name="hint_room_token">Nhập mã phòng do chủ trọ cung cấp</string>
     <string name="label_manual_token">Hoặc nhập mã phòng (Token) thủ công:</string>
     <string name="btn_confirm_join">XÁC NHẬN VÀO PHÒNG</string>
 
@@ -35,7 +35,7 @@
     <string name="title_tenant_dashboard">Khách Thuê Phòng</string>
     <string name="hello_user">Xin chào, %1$s</string>
     <string name="btn_logout">Đăng xuất</string>
-    <string name="btn_leave_room">Rời phòng (Test)</string>
+    <string name="btn_leave_room">Rời phòng</string>
     <string name="card_room_info_title">Thông tin phòng đang thuê</string>
     <string name="card_invoice_title">Hóa đơn tháng %1$d/%2$d</string>
     <string name="card_payment_title">Thanh toán VietQR</string>

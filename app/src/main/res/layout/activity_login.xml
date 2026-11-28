@@ -112,66 +112,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
+            android:layout_marginBottom="24dp"
             android:text="@string/prompt_no_account"
             android:textColor="@color/primary"
             android:textSize="15sp"
             android:textStyle="bold"
             android:padding="8dp" />
-
-        <!-- Quick Fill Row -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnQuickFillOwner"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_weight="1"
-                android:text="👤 Điền Chủ trọ"
-                android:textColor="@color/primary"
-                android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnQuickFillTenant"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_weight="1"
-                android:text="🏠 Điền Khách thuê"
-                android:textColor="@color/secondary"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="12dp"
-            android:background="@color/divider" />
-
-        <!-- Seed test data button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSeedData"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="20dp"
-            android:text="@string/btn_seed_data"
-            android:textColor="@color/secondary"
-            app:strokeColor="@color/secondary"
-            app:cornerRadius="12dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Chủ trọ: 0900000001 / MK 123456\nKhách thuê: 0900000002 / MK 123456\nMã phòng: JOIN101"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
-            android:gravity="center" />
 
     </LinearLayout>
 </ScrollView>

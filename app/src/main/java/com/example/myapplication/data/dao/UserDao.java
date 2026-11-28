@@ -43,6 +43,12 @@ public interface UserDao {
     @Query("SELECT * FROM users WHERE role = 'TENANT'")
     List<User> getAllTenants();
 
+    @Query("SELECT * FROM users")
+    List<User> getAllUsers();
+
+    @Query("DELETE FROM users WHERE id = :id")
+    void deleteById(long id);
+
     @Query("SELECT COUNT(*) FROM users")
     int countUsers();
 }

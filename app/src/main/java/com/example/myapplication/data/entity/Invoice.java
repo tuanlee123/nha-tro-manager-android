@@ -8,6 +8,7 @@ public class Invoice {
     @PrimaryKey(autoGenerate = true)
     private long id;
 
+    private long ownerId; // ID of the OWNER who manages this invoice
     private long roomId;
     private int month;
     private int year;
@@ -52,12 +53,44 @@ public class Invoice {
         this.createdAt = createdAt;
     }
 
+    public Invoice(long ownerId, long roomId, int month, int year, int oldElec, int newElec, double elecTotal,
+                   int oldWater, int newWater, double waterTotal, int bikeCount, double bikeTotal,
+                   double serviceFee, double roomPrice, double totalAmount, boolean isPaid,
+                   long paidAt, long createdAt) {
+        this.ownerId = ownerId;
+        this.roomId = roomId;
+        this.month = month;
+        this.year = year;
+        this.oldElec = oldElec;
+        this.newElec = newElec;
+        this.elecTotal = elecTotal;
+        this.oldWater = oldWater;
+        this.newWater = newWater;
+        this.waterTotal = waterTotal;
+        this.bikeCount = bikeCount;
+        this.bikeTotal = bikeTotal;
+        this.serviceFee = serviceFee;
+        this.roomPrice = roomPrice;
+        this.totalAmount = totalAmount;
+        this.isPaid = isPaid;
+        this.paidAt = paidAt;
+        this.createdAt = createdAt;
+    }
+
     public long getId() {
         return id;
     }
 
     public void setId(long id) {
         this.id = id;
+    }
+
+    public long getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(long ownerId) {
+        this.ownerId = ownerId;
     }
 
     public long getRoomId() {

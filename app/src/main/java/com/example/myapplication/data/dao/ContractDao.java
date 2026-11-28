@@ -34,9 +34,21 @@ public interface ContractDao {
     @Query("SELECT * FROM contracts WHERE isActive = 1")
     List<Contract> getAllActiveContracts();
 
+    @Query("SELECT * FROM contracts WHERE ownerId = :ownerId AND isActive = 1")
+    List<Contract> getActiveContractsByOwner(long ownerId);
+
+    @Query("SELECT * FROM contracts")
+    List<Contract> getAllContracts();
+
+    @Query("SELECT * FROM contracts WHERE ownerId = :ownerId")
+    List<Contract> getContractsByOwner(long ownerId);
+
     @Query("SELECT * FROM contracts WHERE roomId = :roomId")
     List<Contract> getContractsByRoom(long roomId);
 
     @Query("DELETE FROM contracts WHERE roomId = :roomId")
     void deleteByRoomId(long roomId);
+
+    @Query("DELETE FROM contracts WHERE id = :id")
+    void deleteById(long id);
 }

@@ -173,7 +173,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="JOIN101"
+                android:text="—"
                 android:textColor="@color/secondary"
                 android:textSize="12sp"
                 android:textStyle="bold" />

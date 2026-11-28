@@ -2,10 +2,8 @@ package com.example.myapplication.data.database;
 
 import android.content.Context;
 
-import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.RoomDatabase;
-import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.myapplication.data.dao.ContractDao;
 import com.example.myapplication.data.dao.InvoiceDao;
@@ -20,7 +18,7 @@ import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {User.class, Room.class, Contract.class, Invoice.class}, version = 1, exportSchema = false)
+@Database(entities = {User.class, Room.class, Contract.class, Invoice.class}, version = 2, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
@@ -45,13 +43,6 @@ public abstract class AppDatabase extends RoomDatabase {
                                     "motel_manager.db"
                             )
                             .fallbackToDestructiveMigration()
-                            .addCallback(new Callback() {
-                                @Override
-                                public void onCreate(@NonNull SupportSQLiteDatabase db) {
-                                    super.onCreate(db);
-                                    databaseWriteExecutor.execute(() -> seedInitialData(INSTANCE));
-                                }
-                            })
                             .build();
                 }
             }
@@ -76,7 +67,8 @@ public abstract class AppDatabase extends RoomDatabase {
                     "NGUYEN VAN CHU",
                     null
             );
-            db.userDao().insert(owner);
+            long ownerId = db.userDao().insert(owner);
+            owner.setId(ownerId);
 
             // Default Tenant 1 without room (to test JoinRoom flow)
             User tenant1 = new User(
@@ -91,7 +83,8 @@ public abstract class AppDatabase extends RoomDatabase {
                     null,
                     null
             );
-            db.userDao().insert(tenant1);
+            long tenant1Id = db.userDao().insert(tenant1);
+            tenant1.setId(tenant1Id);
 
             // Default Tenant 2 (staying in Room 102 with contract expiring in 7 days)
             User tenant2 = new User(
@@ -107,9 +100,11 @@ public abstract class AppDatabase extends RoomDatabase {
                     null
             );
             long tenant2Id = db.userDao().insert(tenant2);
+            tenant2.setId(tenant2Id);
 
             // 2. Create sample Room 101 (TRONG, has unpaid invoice)
             Room room101 = new Room(
+                    ownerId,
                     "101",
                     2500000.0,
                     3500.0,
@@ -122,6 +117,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     "JOIN101"
             );
             long room101Id = db.roomDao().insert(room101);
+            room101.setId(room101Id);
 
             // Sample Invoice for Room 101 (current month, unpaid)
             Calendar calendar = Calendar.getInstance();
@@ -144,6 +140,7 @@ public abstract class AppDatabase extends RoomDatabase {
             double totalAmount = roomPrice + elecTotal + waterTotal + bikeTotal + serviceFee; // 3,080,000
 
             Invoice invoice101 = new Invoice(
+                    ownerId,
                     room101Id,
                     month,
                     year,
@@ -162,10 +159,12 @@ public abstract class AppDatabase extends RoomDatabase {
                     0L,
                     System.currentTimeMillis()
             );
-            db.invoiceDao().insert(invoice101);
+            long invoice101Id = db.invoiceDao().insert(invoice101);
+            invoice101.setId(invoice101Id);
 
             // 3. Create sample Room 102 (DANG_THUE, tenant2 staying, contract expires in 7 days)
             Room room102 = new Room(
+                    ownerId,
                     "102",
                     3000000.0,
                     3500.0,
@@ -178,9 +177,9 @@ public abstract class AppDatabase extends RoomDatabase {
                     "JOIN102"
             );
             long room102Id = db.roomDao().insert(room102);
+            room102.setId(room102Id);
 
             // Link tenant2 to Room 102
-            tenant2.setId(tenant2Id);
             tenant2.setRoomId(room102Id);
             db.userDao().update(tenant2);
 
@@ -190,6 +189,7 @@ public abstract class AppDatabase extends RoomDatabase {
             long startDate102 = now - 358L * dayMs; // ~1 year ago
             long endDate102 = now + 7L * dayMs;     // 7 days from now (triggers reminder!)
             Contract contract102 = new Contract(
+                    ownerId,
                     room102Id,
                     tenant2Id,
                     startDate102,
@@ -197,12 +197,14 @@ public abstract class AppDatabase extends RoomDatabase {
                     3000000.0,
                     true // isActive
             );
-            db.contractDao().insert(contract102);
+            long contract102Id = db.contractDao().insert(contract102);
+            contract102.setId(contract102Id);
 
             // Sample Paid Invoice for Room 102 (month - 1)
             int prevMonth = month > 1 ? month - 1 : 12;
             int prevYear = month > 1 ? year : year - 1;
             Invoice invoice102Paid = new Invoice(
+                    ownerId,
                     room102Id,
                     prevMonth,
                     prevYear,
@@ -221,10 +223,12 @@ public abstract class AppDatabase extends RoomDatabase {
                     now - 15L * dayMs,
                     now - 20L * dayMs
             );
-            db.invoiceDao().insert(invoice102Paid);
+            long invoice102PaidId = db.invoiceDao().insert(invoice102Paid);
+            invoice102Paid.setId(invoice102PaidId);
 
             // 4. Create sample Room 103 (TRONG, no unpaid invoices)
             Room room103 = new Room(
+                    ownerId,
                     "103",
                     2200000.0,
                     3500.0,
@@ -236,7 +240,8 @@ public abstract class AppDatabase extends RoomDatabase {
                     "TRONG",
                     "JOIN103"
             );
-            db.roomDao().insert(room103);
+            long room103Id = db.roomDao().insert(room103);
+            room103.setId(room103Id);
         }
     }
 }

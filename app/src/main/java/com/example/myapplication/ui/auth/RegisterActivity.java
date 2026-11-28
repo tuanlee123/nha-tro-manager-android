@@ -16,10 +16,11 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.User;
 import com.example.myapplication.ui.owner.OwnerMainActivity;
-import com.example.myapplication.ui.tenant.JoinRoomActivity;
+import com.example.myapplication.ui.tenant.TenantMainActivity;
 import com.example.myapplication.utils.SessionManager;
 
 import java.util.ArrayList;
@@ -238,8 +239,10 @@ public class RegisterActivity extends AppCompatActivity {
                     null
             );
 
-            long newId = db.userDao().insert(newUser);
+            long newId = System.currentTimeMillis();
             newUser.setId(newId);
+            db.userDao().insert(newUser);
+            FirestoreSyncManager.getInstance(RegisterActivity.this).syncUser(newUser);
 
             runOnUiThread(() -> {
                 btnRegister.setEnabled(true);
@@ -254,7 +257,7 @@ public class RegisterActivity extends AppCompatActivity {
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                 } else {
-                    Intent intent = new Intent(RegisterActivity.this, JoinRoomActivity.class);
+                    Intent intent = new Intent(RegisterActivity.this, TenantMainActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                 }

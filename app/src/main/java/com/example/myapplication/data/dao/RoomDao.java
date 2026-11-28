@@ -37,12 +37,27 @@ public interface RoomDao {
     @Query("SELECT * FROM rooms ORDER BY roomNumber ASC")
     List<Room> getAllRooms();
 
+    @Query("SELECT * FROM rooms WHERE ownerId = :ownerId ORDER BY roomNumber ASC")
+    List<Room> getRoomsByOwner(long ownerId);
+
     @Query("SELECT * FROM rooms WHERE status = :status ORDER BY roomNumber ASC")
     List<Room> getRoomsByStatus(String status);
+
+    @Query("SELECT * FROM rooms WHERE ownerId = :ownerId AND status = :status ORDER BY roomNumber ASC")
+    List<Room> getRoomsByOwnerAndStatus(long ownerId, String status);
+
+    @Query("SELECT * FROM rooms WHERE ownerId = :ownerId AND roomNumber = :roomNumber LIMIT 1")
+    Room getRoomByOwnerAndNumber(long ownerId, String roomNumber);
 
     @Query("SELECT COUNT(*) FROM rooms")
     int countRooms();
 
+    @Query("SELECT COUNT(*) FROM rooms WHERE ownerId = :ownerId")
+    int countRoomsByOwner(long ownerId);
+
     @Query("SELECT COUNT(*) FROM rooms WHERE status = :status")
     int countRoomsByStatus(String status);
+
+    @Query("SELECT COUNT(*) FROM rooms WHERE ownerId = :ownerId AND status = :status")
+    int countRoomsByOwnerAndStatus(long ownerId, String status);
 }

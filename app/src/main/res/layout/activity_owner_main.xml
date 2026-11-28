@@ -103,7 +103,7 @@
                             android:layout_height="44dp"
                             android:layout_weight="0.8"
                             android:layout_marginStart="6dp"
-                            android:text="🔔 Test Hạn HĐ"
+                            android:text="🔔 Kiểm tra hạn HĐ"
                             android:textColor="@color/secondary"
                             android:textSize="12sp"
                             app:cornerRadius="10dp"

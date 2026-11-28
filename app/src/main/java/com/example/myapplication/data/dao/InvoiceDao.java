@@ -31,11 +31,20 @@ public interface InvoiceDao {
     @Query("SELECT DISTINCT roomId FROM invoices WHERE isPaid = 0")
     List<Long> getRoomIdsWithUnpaidInvoices();
 
+    @Query("SELECT DISTINCT roomId FROM invoices WHERE ownerId = :ownerId AND isPaid = 0")
+    List<Long> getRoomIdsWithUnpaidInvoicesByOwner(long ownerId);
+
     @Query("SELECT * FROM invoices WHERE roomId = :roomId ORDER BY year DESC, month DESC, id DESC")
     List<Invoice> getInvoicesByRoom(long roomId);
 
     @Query("SELECT * FROM invoices ORDER BY year DESC, month DESC, id DESC")
     List<Invoice> getAllInvoices();
+
+    @Query("SELECT * FROM invoices WHERE ownerId = :ownerId ORDER BY year DESC, month DESC, id DESC")
+    List<Invoice> getInvoicesByOwner(long ownerId);
+
+    @Query("SELECT * FROM invoices WHERE ownerId = :ownerId AND isPaid = :isPaid ORDER BY year DESC, month DESC, id DESC")
+    List<Invoice> getInvoicesByOwnerAndStatus(long ownerId, boolean isPaid);
 
     @Query("SELECT * FROM invoices WHERE id = :id LIMIT 1")
     Invoice getInvoiceById(long id);
@@ -48,4 +57,7 @@ public interface InvoiceDao {
 
     @Query("DELETE FROM invoices WHERE roomId = :roomId")
     void deleteByRoomId(long roomId);
+
+    @Query("DELETE FROM invoices WHERE id = :id")
+    void deleteById(long id);
 }

@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
@@ -73,6 +74,8 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final SimpleDateFormat sdfDate = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
 
+    private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = this::loadInvoiceData;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -91,6 +94,19 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         initViews();
         setupListeners();
         loadInvoiceData();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        FirestoreSyncManager.getInstance(this).startRealtimeSync();
+        FirestoreSyncManager.getInstance(this).addOnSyncChangeListener(syncChangeListener);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        FirestoreSyncManager.getInstance(this).removeOnSyncChangeListener(syncChangeListener);
     }
 
     private void initViews() {
@@ -143,12 +159,17 @@ public class InvoiceDetailActivity extends AppCompatActivity {
 
             room = db.roomDao().getRoomById(invoice.getRoomId());
 
-            long currentUserId = sessionManager.getUserId();
-            User currentUser = db.userDao().getUserById(currentUserId);
-            if (currentUser != null && "OWNER".equalsIgnoreCase(currentUser.getRole())) {
-                owner = currentUser;
+            long targetOwnerId = (room != null && room.getOwnerId() > 0) ? room.getOwnerId() : invoice.getOwnerId();
+            if (targetOwnerId > 0) {
+                owner = db.userDao().getUserById(targetOwnerId);
             } else {
-                owner = db.userDao().getFirstOwner();
+                long currentUserId = sessionManager.getUserId();
+                User currentUser = db.userDao().getUserById(currentUserId);
+                if (currentUser != null && "OWNER".equalsIgnoreCase(currentUser.getRole())) {
+                    owner = currentUser;
+                } else {
+                    owner = db.userDao().getFirstOwner();
+                }
             }
 
             if (room != null) {
@@ -284,6 +305,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                         db.invoiceDao().markAsPaid(invoice.getId(), now);
                         invoice.setPaid(true);
                         invoice.setPaidAt(now);
+                        FirestoreSyncManager.getInstance(InvoiceDetailActivity.this).syncInvoice(invoice);
 
                         runOnUiThread(() -> {
                             Toast.makeText(InvoiceDetailActivity.this,
