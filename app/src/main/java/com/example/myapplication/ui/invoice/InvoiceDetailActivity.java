@@ -1,0 +1,344 @@
+package com.example.myapplication.ui.invoice;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.example.myapplication.R;
+import com.example.myapplication.data.database.AppDatabase;
+import com.example.myapplication.data.entity.Contract;
+import com.example.myapplication.data.entity.Invoice;
+import com.example.myapplication.data.entity.Room;
+import com.example.myapplication.data.entity.User;
+import com.example.myapplication.utils.SessionManager;
+import com.google.android.material.button.MaterialButton;
+
+import java.net.URLEncoder;
+import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+public class InvoiceDetailActivity extends AppCompatActivity {
+
+    public static final String EXTRA_INVOICE_ID = "EXTRA_INVOICE_ID";
+
+    private ImageButton btnBackInvoiceDetail;
+    private TextView tvInvoiceDetailTitle;
+    private TextView tvInvoiceDetailSubtitle;
+    private TextView tvInvoiceDetailStatusBadge;
+
+    private TextView tvDetailRoomPrice;
+    private TextView tvDetailElecDetail;
+    private TextView tvDetailElecTotal;
+    private TextView tvDetailWaterDetail;
+    private TextView tvDetailWaterTotal;
+    private TextView tvDetailServiceTotal;
+    private TextView tvDetailBikeLabel;
+    private TextView tvDetailBikeTotal;
+    private TextView tvDetailGrandTotal;
+    private TextView tvDetailCreatedAt;
+    private TextView tvDetailPaidAt;
+
+    private LinearLayout layoutPaymentQr;
+    private ImageView ivInvoiceVietQr;
+    private MaterialButton btnReloadVietQr;
+    private TextView tvDetailBankInfo;
+    private TextView tvDetailAccountName;
+    private TextView tvDetailAddInfo;
+    private LinearLayout layoutPaidNotice;
+
+    private MaterialButton btnMarkAsPaid;
+    private MaterialButton btnShareInvoice;
+
+    private AppDatabase db;
+    private SessionManager sessionManager;
+    private long invoiceId = -1L;
+    private Invoice invoice;
+    private Room room;
+    private User owner;
+    private User tenant;
+
+    private final DecimalFormat df = new DecimalFormat("#,###");
+    private final SimpleDateFormat sdfDate = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_invoice_detail);
+
+        db = AppDatabase.getInstance(this);
+        sessionManager = new SessionManager(this);
+        invoiceId = getIntent().getLongExtra(EXTRA_INVOICE_ID, -1L);
+
+        if (invoiceId <= 0) {
+            Toast.makeText(this, "Không tìm thấy thông tin hóa đơn!", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+
+        initViews();
+        setupListeners();
+        loadInvoiceData();
+    }
+
+    private void initViews() {
+        btnBackInvoiceDetail = findViewById(R.id.btnBackInvoiceDetail);
+        tvInvoiceDetailTitle = findViewById(R.id.tvInvoiceDetailTitle);
+        tvInvoiceDetailSubtitle = findViewById(R.id.tvInvoiceDetailSubtitle);
+        tvInvoiceDetailStatusBadge = findViewById(R.id.tvInvoiceDetailStatusBadge);
+
+        tvDetailRoomPrice = findViewById(R.id.tvDetailRoomPrice);
+        tvDetailElecDetail = findViewById(R.id.tvDetailElecDetail);
+        tvDetailElecTotal = findViewById(R.id.tvDetailElecTotal);
+        tvDetailWaterDetail = findViewById(R.id.tvDetailWaterDetail);
+        tvDetailWaterTotal = findViewById(R.id.tvDetailWaterTotal);
+        tvDetailServiceTotal = findViewById(R.id.tvDetailServiceTotal);
+        tvDetailBikeLabel = findViewById(R.id.tvDetailBikeLabel);
+        tvDetailBikeTotal = findViewById(R.id.tvDetailBikeTotal);
+        tvDetailGrandTotal = findViewById(R.id.tvDetailGrandTotal);
+        tvDetailCreatedAt = findViewById(R.id.tvDetailCreatedAt);
+        tvDetailPaidAt = findViewById(R.id.tvDetailPaidAt);
+
+        layoutPaymentQr = findViewById(R.id.layoutPaymentQr);
+        ivInvoiceVietQr = findViewById(R.id.ivInvoiceVietQr);
+        btnReloadVietQr = findViewById(R.id.btnReloadVietQr);
+        tvDetailBankInfo = findViewById(R.id.tvDetailBankInfo);
+        tvDetailAccountName = findViewById(R.id.tvDetailAccountName);
+        tvDetailAddInfo = findViewById(R.id.tvDetailAddInfo);
+        layoutPaidNotice = findViewById(R.id.layoutPaidNotice);
+
+        btnMarkAsPaid = findViewById(R.id.btnMarkAsPaid);
+        btnShareInvoice = findViewById(R.id.btnShareInvoice);
+    }
+
+    private void setupListeners() {
+        btnBackInvoiceDetail.setOnClickListener(v -> finish());
+        btnReloadVietQr.setOnClickListener(v -> loadVietQrImage());
+        btnMarkAsPaid.setOnClickListener(v -> confirmMarkAsPaid());
+        btnShareInvoice.setOnClickListener(v -> handleShareInvoice());
+    }
+
+    private void loadInvoiceData() {
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            invoice = db.invoiceDao().getInvoiceById(invoiceId);
+            if (invoice == null) {
+                runOnUiThread(() -> {
+                    Toast.makeText(this, "Hóa đơn không tồn tại!", Toast.LENGTH_SHORT).show();
+                    finish();
+                });
+                return;
+            }
+
+            room = db.roomDao().getRoomById(invoice.getRoomId());
+
+            long currentUserId = sessionManager.getUserId();
+            User currentUser = db.userDao().getUserById(currentUserId);
+            if (currentUser != null && "OWNER".equalsIgnoreCase(currentUser.getRole())) {
+                owner = currentUser;
+            } else {
+                owner = db.userDao().getFirstOwner();
+            }
+
+            if (room != null) {
+                Contract contract = db.contractDao().getActiveContractByRoom(room.getId());
+                if (contract != null) {
+                    tenant = db.userDao().getUserById(contract.getTenantId());
+                }
+            }
+
+            runOnUiThread(this::bindInvoiceViews);
+        });
+    }
+
+    private void bindInvoiceViews() {
+        if (invoice == null) return;
+
+        String roomNum = room != null ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
+        tvInvoiceDetailTitle.setText("Hóa Đơn Phòng " + roomNum);
+        String tenantName = tenant != null ? " - Khách: " + tenant.getFullName() : "";
+        tvInvoiceDetailSubtitle.setText("Kỳ thanh toán: Tháng " + invoice.getMonth() + "/" + invoice.getYear() + tenantName);
+
+        // Status badge
+        if (invoice.isPaid()) {
+            tvInvoiceDetailStatusBadge.setText("ĐÃ THANH TOÁN");
+            tvInvoiceDetailStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
+            tvInvoiceDetailStatusBadge.setBackgroundResource(R.drawable.bg_badge_paid);
+
+            tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
+            btnMarkAsPaid.setVisibility(View.GONE);
+            layoutPaymentQr.setVisibility(View.GONE);
+            layoutPaidNotice.setVisibility(View.VISIBLE);
+
+            if (invoice.getPaidAt() > 0) {
+                tvDetailPaidAt.setVisibility(View.VISIBLE);
+                tvDetailPaidAt.setText("Đã thanh toán ngày: " + sdfDate.format(new Date(invoice.getPaidAt())));
+            } else {
+                tvDetailPaidAt.setVisibility(View.VISIBLE);
+                tvDetailPaidAt.setText("Đã thanh toán");
+            }
+        } else {
+            tvInvoiceDetailStatusBadge.setText("CHƯA THANH TOÁN");
+            tvInvoiceDetailStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
+            tvInvoiceDetailStatusBadge.setBackgroundResource(R.drawable.bg_badge_unpaid);
+
+            tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
+            btnMarkAsPaid.setVisibility(View.VISIBLE);
+            layoutPaymentQr.setVisibility(View.VISIBLE);
+            layoutPaidNotice.setVisibility(View.GONE);
+            tvDetailPaidAt.setVisibility(View.GONE);
+        }
+
+        // Card 1: Breakdown
+        tvDetailRoomPrice.setText(df.format(invoice.getRoomPrice()) + " đ");
+
+        int elecUsed = invoice.getNewElec() - invoice.getOldElec();
+        tvDetailElecDetail.setText("Số cũ: " + invoice.getOldElec() + " - Số mới: " + invoice.getNewElec() + " (" + elecUsed + " kWh)");
+        tvDetailElecTotal.setText(df.format(invoice.getElecTotal()) + " đ");
+
+        int waterUsed = invoice.getNewWater() - invoice.getOldWater();
+        tvDetailWaterDetail.setText("Số cũ: " + invoice.getOldWater() + " - Số mới: " + invoice.getNewWater() + " (" + waterUsed + " khối)");
+        tvDetailWaterTotal.setText(df.format(invoice.getWaterTotal()) + " đ");
+
+        tvDetailServiceTotal.setText(df.format(invoice.getServiceFee()) + " đ");
+
+        tvDetailBikeLabel.setText("5. Tiền giữ xe (" + invoice.getBikeCount() + " xe):");
+        tvDetailBikeTotal.setText(df.format(invoice.getBikeTotal()) + " đ");
+
+        tvDetailGrandTotal.setText(df.format(invoice.getTotalAmount()) + " đ");
+
+        if (invoice.getCreatedAt() > 0) {
+            tvDetailCreatedAt.setText("Lập ngày: " + sdfDate.format(new Date(invoice.getCreatedAt())));
+        } else {
+            tvDetailCreatedAt.setText("Kỳ hóa đơn: Tháng " + invoice.getMonth() + "/" + invoice.getYear());
+        }
+
+        // Card 2: VietQR
+        if (!invoice.isPaid()) {
+            loadVietQrImage();
+        }
+    }
+
+    private void loadVietQrImage() {
+        if (invoice == null) return;
+
+        String bankBin = (owner != null && owner.getBankBin() != null && !owner.getBankBin().trim().isEmpty())
+                ? owner.getBankBin() : "970422"; // Default MB Bank
+        String accountNo = (owner != null && owner.getBankAccountNo() != null && !owner.getBankAccountNo().trim().isEmpty())
+                ? owner.getBankAccountNo() : "0123456789";
+        String accountName = (owner != null && owner.getBankAccountName() != null && !owner.getBankAccountName().trim().isEmpty())
+                ? owner.getBankAccountName() : "NGUYEN VAN CHU";
+
+        String roomNum = room != null ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
+        String addInfo = String.format(Locale.US, "P%s T%d%d", roomNum, invoice.getMonth(), invoice.getYear());
+
+        tvDetailBankInfo.setText("Ngân hàng: MB Bank (BIN " + bankBin + ") - STK: " + accountNo);
+        tvDetailAccountName.setText("Chủ tài khoản: " + accountName);
+        tvDetailAddInfo.setText("Nội dung chuyển khoản: " + addInfo);
+
+        try {
+            long amount = Math.round(invoice.getTotalAmount());
+            String encodedAddInfo = URLEncoder.encode(addInfo, "UTF-8");
+            String encodedAccountName = URLEncoder.encode(accountName, "UTF-8");
+
+            String vietQrUrl = String.format(Locale.US,
+                    "https://img.vietqr.io/image/%s-%s-compact2.png?amount=%d&addInfo=%s&accountName=%s",
+                    bankBin, accountNo, amount, encodedAddInfo, encodedAccountName);
+
+            Glide.with(this)
+                    .load(vietQrUrl)
+                    .diskCacheStrategy(DiskCacheStrategy.NONE)
+                    .skipMemoryCache(true)
+                    .placeholder(android.R.drawable.progress_indeterminate_horizontal)
+                    .error(android.R.drawable.stat_notify_error)
+                    .into(ivInvoiceVietQr);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Không thể tải ảnh VietQR: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void confirmMarkAsPaid() {
+        if (invoice == null) return;
+
+        new AlertDialog.Builder(this)
+                .setTitle("Xác nhận đã thu tiền")
+                .setMessage("Bạn có chắc chắn đã nhận đủ số tiền " + df.format(invoice.getTotalAmount()) + " đ cho phòng "
+                        + (room != null ? room.getRoomNumber() : "") + " (Tháng " + invoice.getMonth() + "/" + invoice.getYear() + ")?")
+                .setPositiveButton("Đã thu tiền", (dialog, which) -> {
+                    long now = System.currentTimeMillis();
+                    AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                        db.invoiceDao().markAsPaid(invoice.getId(), now);
+                        invoice.setPaid(true);
+                        invoice.setPaidAt(now);
+
+                        runOnUiThread(() -> {
+                            Toast.makeText(InvoiceDetailActivity.this,
+                                    "Đã xác nhận thu tiền thành công!",
+                                    Toast.LENGTH_SHORT).show();
+                            bindInvoiceViews();
+                        });
+                    });
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    private void handleShareInvoice() {
+        if (invoice == null) return;
+
+        String roomNum = room != null ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
+        String tenantName = tenant != null ? tenant.getFullName() : "Khách thuê";
+
+        String bankBin = (owner != null && owner.getBankBin() != null) ? owner.getBankBin() : "970422";
+        String accountNo = (owner != null && owner.getBankAccountNo() != null) ? owner.getBankAccountNo() : "0123456789";
+        String accountName = (owner != null && owner.getBankAccountName() != null) ? owner.getBankAccountName() : "NGUYEN VAN CHU";
+        String addInfo = String.format(Locale.US, "P%s T%d%d", roomNum, invoice.getMonth(), invoice.getYear());
+
+        int elecUsed = invoice.getNewElec() - invoice.getOldElec();
+        int waterUsed = invoice.getNewWater() - invoice.getOldWater();
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("📢 [HÓA ĐƠN TIỀN TRỌ - PHÒNG ").append(roomNum).append("]\n");
+        sb.append("Kỳ thanh toán: Tháng ").append(invoice.getMonth()).append("/").append(invoice.getYear()).append("\n");
+        sb.append("Người thuê: ").append(tenantName).append("\n");
+        sb.append("---------------------------------\n");
+        sb.append("1. Tiền phòng: ").append(df.format(invoice.getRoomPrice())).append(" đ\n");
+        sb.append("2. Tiền điện: ").append(invoice.getOldElec()).append(" -> ").append(invoice.getNewElec())
+                .append(" (").append(elecUsed).append(" kWh): ").append(df.format(invoice.getElecTotal())).append(" đ\n");
+        sb.append("3. Tiền nước: ").append(invoice.getOldWater()).append(" -> ").append(invoice.getNewWater())
+                .append(" (").append(waterUsed).append(" khối): ").append(df.format(invoice.getWaterTotal())).append(" đ\n");
+        sb.append("4. Phí dịch vụ (Wifi, rác): ").append(df.format(invoice.getServiceFee())).append(" đ\n");
+        sb.append("5. Tiền giữ xe (").append(invoice.getBikeCount()).append(" xe): ").append(df.format(invoice.getBikeTotal())).append(" đ\n");
+        sb.append("---------------------------------\n");
+        sb.append("👉 TỔNG TIỀN PHẢI THANH TOÁN: ").append(df.format(invoice.getTotalAmount())).append(" đ\n");
+        sb.append("Trạng thái: ").append(invoice.isPaid() ? "ĐÃ THANH TOÁN" : "CHƯA THANH TOÁN").append("\n\n");
+
+        if (!invoice.isPaid()) {
+            sb.append("🏦 THÔNG TIN CHUYỂN KHOẢN (VIETQR):\n");
+            sb.append("- Ngân hàng: BIN ").append(bankBin).append("\n");
+            sb.append("- Số tài khoản: ").append(accountNo).append("\n");
+            sb.append("- Tên chủ tài khoản: ").append(accountName).append("\n");
+            sb.append("- Nội dung CK bắt buộc: ").append(addInfo).append("\n");
+        }
+
+        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+        shareIntent.setType("text/plain");
+        shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Hóa đơn phòng " + roomNum + " Tháng " + invoice.getMonth() + "/" + invoice.getYear());
+        shareIntent.putExtra(Intent.EXTRA_TEXT, sb.toString());
+
+        startActivity(Intent.createChooser(shareIntent, "Chia sẻ hóa đơn qua..."));
+    }
+}

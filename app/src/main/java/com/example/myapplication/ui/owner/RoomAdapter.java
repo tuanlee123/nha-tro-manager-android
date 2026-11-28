@@ -36,6 +36,7 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         void onRoomClick(Room room);
         void onEditClick(Room room);
         void onDeleteClick(Room room);
+        void onDebtClick(Room room);
     }
 
     private final List<RoomItem> items = new ArrayList<>();
@@ -86,6 +87,9 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         // Debt badge
         if (item.hasDebt) {
             holder.tvItemRoomDebt.setVisibility(View.VISIBLE);
+            holder.tvItemRoomDebt.setOnClickListener(v -> {
+                if (listener != null) listener.onDebtClick(room);
+            });
         } else {
             holder.tvItemRoomDebt.setVisibility(View.GONE);
         }

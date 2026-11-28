@@ -37,6 +37,9 @@ public interface InvoiceDao {
     @Query("SELECT * FROM invoices WHERE id = :id LIMIT 1")
     Invoice getInvoiceById(long id);
 
+    @Query("UPDATE invoices SET isPaid = 1, paidAt = :paidAt WHERE id = :id")
+    void markAsPaid(long id, long paidAt);
+
     @Query("SELECT COUNT(*) FROM invoices")
     int countInvoices();
 

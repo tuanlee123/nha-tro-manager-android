@@ -1,6 +1,7 @@
 package com.example.myapplication.ui.owner;
 
 import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -19,8 +20,11 @@ import androidx.core.content.ContextCompat;
 import com.example.myapplication.R;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Contract;
+import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
+import com.example.myapplication.ui.invoice.CreateInvoiceActivity;
+import com.example.myapplication.ui.invoice.InvoiceDetailActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.zxing.BarcodeFormat;
 import com.journeyapps.barcodescanner.BarcodeEncoder;
@@ -62,11 +66,21 @@ public class RoomDetailContractActivity extends AppCompatActivity {
     private MaterialButton btnUpdateContract;
     private MaterialButton btnLiquidateContract;
 
+    // Card 3: Invoices
+    private LinearLayout layoutInvoiceSummary;
+    private TextView tvDetailInvoiceMonth;
+    private TextView tvDetailInvoiceStatus;
+    private TextView tvDetailInvoiceTotal;
+    private TextView tvNoInvoiceSummary;
+    private MaterialButton btnGoCreateInvoice;
+    private MaterialButton btnViewLatestInvoice;
+
     private AppDatabase db;
     private long roomId = -1L;
     private Room room;
     private Contract activeContract;
     private User currentTenant;
+    private Invoice latestInvoice;
 
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
@@ -88,6 +102,14 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         initViews();
         setupListeners();
         loadRoomAndContractData();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (roomId > 0) {
+            loadRoomAndContractData();
+        }
     }
 
     private void initViews() {
@@ -113,6 +135,14 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         tvDetailDaysRemaining = findViewById(R.id.tvDetailDaysRemaining);
         btnUpdateContract = findViewById(R.id.btnUpdateContract);
         btnLiquidateContract = findViewById(R.id.btnLiquidateContract);
+
+        layoutInvoiceSummary = findViewById(R.id.layoutInvoiceSummary);
+        tvDetailInvoiceMonth = findViewById(R.id.tvDetailInvoiceMonth);
+        tvDetailInvoiceStatus = findViewById(R.id.tvDetailInvoiceStatus);
+        tvDetailInvoiceTotal = findViewById(R.id.tvDetailInvoiceTotal);
+        tvNoInvoiceSummary = findViewById(R.id.tvNoInvoiceSummary);
+        btnGoCreateInvoice = findViewById(R.id.btnGoCreateInvoice);
+        btnViewLatestInvoice = findViewById(R.id.btnViewLatestInvoice);
     }
 
     private void setupListeners() {
@@ -121,6 +151,22 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         btnCreateContract.setOnClickListener(v -> showCreateContractDialog());
         btnUpdateContract.setOnClickListener(v -> showUpdateContractDialog());
         btnLiquidateContract.setOnClickListener(v -> confirmLiquidateContract());
+
+        btnGoCreateInvoice.setOnClickListener(v -> {
+            Intent intent = new Intent(this, CreateInvoiceActivity.class);
+            intent.putExtra(CreateInvoiceActivity.EXTRA_ROOM_ID, roomId);
+            startActivity(intent);
+        });
+
+        btnViewLatestInvoice.setOnClickListener(v -> {
+            if (latestInvoice != null) {
+                Intent intent = new Intent(this, InvoiceDetailActivity.class);
+                intent.putExtra(InvoiceDetailActivity.EXTRA_INVOICE_ID, latestInvoice.getId());
+                startActivity(intent);
+            } else {
+                Toast.makeText(this, "Chưa có hóa đơn nào cho phòng này!", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void loadRoomAndContractData() {
@@ -139,6 +185,8 @@ public class RoomDetailContractActivity extends AppCompatActivity {
             if (activeContract != null) {
                 currentTenant = db.userDao().getUserById(activeContract.getTenantId());
             }
+
+            latestInvoice = db.invoiceDao().getLatestInvoiceByRoom(roomId);
 
             runOnUiThread(this::bindDataToViews);
         });
@@ -205,6 +253,30 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                     tvDetailDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
                 }
             }
+        }
+
+        // Bind Invoice Summary
+        if (latestInvoice != null) {
+            layoutInvoiceSummary.setVisibility(View.VISIBLE);
+            tvNoInvoiceSummary.setVisibility(View.GONE);
+            btnViewLatestInvoice.setVisibility(View.VISIBLE);
+
+            tvDetailInvoiceMonth.setText(String.format(Locale.getDefault(), "Hóa đơn tháng %02d/%d", latestInvoice.getMonth(), latestInvoice.getYear()));
+            tvDetailInvoiceTotal.setText("Tổng cộng: " + df.format(latestInvoice.getTotalAmount()) + " đ");
+
+            if (latestInvoice.isPaid()) {
+                tvDetailInvoiceStatus.setText("ĐÃ THU");
+                tvDetailInvoiceStatus.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_paid));
+                tvDetailInvoiceStatus.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
+            } else {
+                tvDetailInvoiceStatus.setText("CHƯA THU");
+                tvDetailInvoiceStatus.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_unpaid));
+                tvDetailInvoiceStatus.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
+            }
+        } else {
+            layoutInvoiceSummary.setVisibility(View.GONE);
+            tvNoInvoiceSummary.setVisibility(View.VISIBLE);
+            btnViewLatestInvoice.setVisibility(View.GONE);
         }
     }
 

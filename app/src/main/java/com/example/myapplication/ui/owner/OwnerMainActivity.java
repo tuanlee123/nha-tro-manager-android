@@ -24,9 +24,11 @@ import androidx.work.WorkManager;
 import com.example.myapplication.R;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Contract;
+import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
 import com.example.myapplication.ui.auth.LoginActivity;
+import com.example.myapplication.ui.invoice.InvoiceDetailActivity;
 import com.example.myapplication.utils.SessionManager;
 import com.example.myapplication.worker.ContractReminderWorker;
 import com.google.android.material.chip.Chip;
@@ -263,6 +265,24 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         Intent intent = new Intent(this, RoomFormActivity.class);
         intent.putExtra(RoomFormActivity.EXTRA_ROOM_ID, room.getId());
         startActivity(intent);
+    }
+
+    @Override
+    public void onDebtClick(Room room) {
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            Invoice unpaid = db.invoiceDao().getLatestInvoiceByRoom(room.getId());
+            if (unpaid != null) {
+                runOnUiThread(() -> {
+                    Intent intent = new Intent(this, InvoiceDetailActivity.class);
+                    intent.putExtra(InvoiceDetailActivity.EXTRA_INVOICE_ID, unpaid.getId());
+                    startActivity(intent);
+                });
+            } else {
+                runOnUiThread(() -> {
+                    Toast.makeText(this, "Không tìm thấy hóa đơn nợ cho phòng này!", Toast.LENGTH_SHORT).show();
+                });
+            }
+        });
     }
 
     @Override
