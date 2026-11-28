@@ -16,6 +16,7 @@ import com.example.myapplication.data.entity.User;
 import com.example.myapplication.ui.owner.OwnerMainActivity;
 import com.example.myapplication.ui.tenant.JoinRoomActivity;
 import com.example.myapplication.ui.tenant.TenantDashboardActivity;
+import com.example.myapplication.ui.tenant.TenantMainActivity;
 import com.example.myapplication.utils.SessionManager;
 
 public class LoginActivity extends AppCompatActivity {
@@ -24,6 +25,8 @@ public class LoginActivity extends AppCompatActivity {
     private EditText etPassword;
     private Button btnLogin;
     private TextView tvGoToRegister;
+    private Button btnQuickFillOwner;
+    private Button btnQuickFillTenant;
     private Button btnSeedData;
 
     private AppDatabase db;
@@ -57,6 +60,8 @@ public class LoginActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
         tvGoToRegister = findViewById(R.id.tvGoToRegister);
+        btnQuickFillOwner = findViewById(R.id.btnQuickFillOwner);
+        btnQuickFillTenant = findViewById(R.id.btnQuickFillTenant);
         btnSeedData = findViewById(R.id.btnSeedData);
     }
 
@@ -66,6 +71,16 @@ public class LoginActivity extends AppCompatActivity {
         tvGoToRegister.setOnClickListener(v -> {
             Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
             startActivity(intent);
+        });
+
+        btnQuickFillOwner.setOnClickListener(v -> {
+            etPhone.setText("0900000001");
+            etPassword.setText("123456");
+        });
+
+        btnQuickFillTenant.setOnClickListener(v -> {
+            etPhone.setText("0900000002");
+            etPassword.setText("123456");
         });
 
         btnSeedData.setOnClickListener(v -> {
@@ -133,13 +148,8 @@ public class LoginActivity extends AppCompatActivity {
             startActivity(intent);
         } else {
             // Role TENANT
-            if (roomId <= 0) {
-                Intent intent = new Intent(this, JoinRoomActivity.class);
-                startActivity(intent);
-            } else {
-                Intent intent = new Intent(this, TenantDashboardActivity.class);
-                startActivity(intent);
-            }
+            Intent intent = new Intent(this, TenantMainActivity.class);
+            startActivity(intent);
         }
     }
 }

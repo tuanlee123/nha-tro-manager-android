@@ -50,6 +50,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
     private TextView tvOwnerName;
     private TextView tvBoardingHouseName;
     private Button btnLogoutOwner;
+    private Button btnRevenueStats;
     private Button btnCheckContractExpiry;
 
     private TextView tvTotalRoomsCount;
@@ -98,6 +99,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         tvOwnerName = findViewById(R.id.tvOwnerName);
         tvBoardingHouseName = findViewById(R.id.tvBoardingHouseName);
         btnLogoutOwner = findViewById(R.id.btnLogoutOwner);
+        btnRevenueStats = findViewById(R.id.btnRevenueStats);
         btnCheckContractExpiry = findViewById(R.id.btnCheckContractExpiry);
 
         tvTotalRoomsCount = findViewById(R.id.tvTotalRoomsCount);
@@ -131,6 +133,11 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
             finish();
+        });
+
+        btnRevenueStats.setOnClickListener(v -> {
+            Intent intent = new Intent(OwnerMainActivity.this, RevenueStatsActivity.class);
+            startActivity(intent);
         });
 
         btnCheckContractExpiry.setOnClickListener(v -> triggerContractReminderCheck());

@@ -48,8 +48,18 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.tenant.TenantMainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.owner.OwnerMainActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".ui.owner.RevenueStatsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.owner.RoomFormActivity"

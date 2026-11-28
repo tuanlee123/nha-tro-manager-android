@@ -199,6 +199,30 @@ public abstract class AppDatabase extends RoomDatabase {
             );
             db.contractDao().insert(contract102);
 
+            // Sample Paid Invoice for Room 102 (month - 1)
+            int prevMonth = month > 1 ? month - 1 : 12;
+            int prevYear = month > 1 ? year : year - 1;
+            Invoice invoice102Paid = new Invoice(
+                    room102Id,
+                    prevMonth,
+                    prevYear,
+                    80,
+                    140, // 60 kWh * 3500 = 210,000
+                    210000.0,
+                    15,
+                    22,  // 7 m3 * 15000 = 105,000
+                    105000.0,
+                    1,
+                    100000.0,
+                    130000.0, // wifi + garbage
+                    3000000.0,
+                    3545000.0,
+                    true, // isPaid = true -> ĐÃ THU
+                    now - 15L * dayMs,
+                    now - 20L * dayMs
+            );
+            db.invoiceDao().insert(invoice102Paid);
+
             // 4. Create sample Room 103 (TRONG, no unpaid invoices)
             Room room103 = new Room(
                     "103",

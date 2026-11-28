@@ -34,6 +34,9 @@ public interface InvoiceDao {
     @Query("SELECT * FROM invoices WHERE roomId = :roomId ORDER BY year DESC, month DESC, id DESC")
     List<Invoice> getInvoicesByRoom(long roomId);
 
+    @Query("SELECT * FROM invoices ORDER BY year DESC, month DESC, id DESC")
+    List<Invoice> getAllInvoices();
+
     @Query("SELECT * FROM invoices WHERE id = :id LIMIT 1")
     Invoice getInvoiceById(long id);
 

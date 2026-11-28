@@ -194,7 +194,8 @@ public class InvoiceDetailActivity extends AppCompatActivity {
             tvInvoiceDetailStatusBadge.setBackgroundResource(R.drawable.bg_badge_unpaid);
 
             tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
-            btnMarkAsPaid.setVisibility(View.VISIBLE);
+            boolean isOwner = "OWNER".equalsIgnoreCase(sessionManager.getRole());
+            btnMarkAsPaid.setVisibility(isOwner ? View.VISIBLE : View.GONE);
             layoutPaymentQr.setVisibility(View.VISIBLE);
             layoutPaidNotice.setVisibility(View.GONE);
             tvDetailPaidAt.setVisibility(View.GONE);

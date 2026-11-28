@@ -30,8 +30,8 @@ public class SessionManager {
         editor.apply();
     }
 
-    public void updateRoomId(long roomId) {
-        editor.putLong(KEY_ROOM_ID, roomId);
+    public void updateRoomId(Long roomId) {
+        editor.putLong(KEY_ROOM_ID, roomId != null ? roomId : -1L);
         editor.apply();
     }
 
