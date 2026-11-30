@@ -76,8 +76,7 @@
                             app:iconTint="@color/status_unpaid" />
                     </RelativeLayout>
 
-                    <!-- Action Buttons: Revenue Stats & Test Notification -->
-                    <!-- Action Buttons: Revenue Stats, Config VietQR & Contract Reminder -->
+                    <!-- Action Buttons: Revenue Stats & Config VietQR -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRevenueStats"
                         android:layout_width="match_parent"
@@ -90,42 +89,19 @@
                         android:textStyle="bold"
                         app:cornerRadius="10dp" />
 
-                    <LinearLayout
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnConfigVietQr"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="44dp"
                         android:layout_marginTop="8dp"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnConfigVietQr"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="4dp"
-                            android:text="⚙ Cấu hình VietQR"
-                            android:textColor="@color/primary"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            app:cornerRadius="10dp"
-                            app:strokeColor="@color/primary"
-                            app:strokeWidth="1dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnCheckContractExpiry"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:layout_marginStart="4dp"
-                            android:text="🔔 Kiểm tra hạn HĐ"
-                            android:textColor="@color/secondary"
-                            android:textSize="12sp"
-                            app:cornerRadius="10dp"
-                            app:strokeColor="@color/secondary"
-                            app:strokeWidth="1dp" />
-                    </LinearLayout>
-
+                        android:text="⚙ CẤU HÌNH TÀI KHOẢN VIETQR"
+                        android:textColor="@color/primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="@color/primary"
+                        app:strokeWidth="1.5dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

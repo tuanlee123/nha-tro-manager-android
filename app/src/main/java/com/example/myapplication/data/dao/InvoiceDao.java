@@ -28,7 +28,7 @@ public interface InvoiceDao {
     @Query("SELECT * FROM invoices WHERE roomId = :roomId AND month = :month AND year = :year LIMIT 1")
     Invoice getInvoiceByRoomAndPeriod(long roomId, int month, int year);
 
-    @Query("SELECT * FROM invoices WHERE roomId = :roomId AND isPaid = 0 LIMIT 1")
+    @Query("SELECT * FROM invoices WHERE roomId = :roomId AND isPaid = 0 ORDER BY year DESC, month DESC, id DESC LIMIT 1")
     Invoice getUnpaidInvoiceByRoom(long roomId);
 
     @Query("SELECT DISTINCT roomId FROM invoices WHERE isPaid = 0")

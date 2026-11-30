@@ -1,6 +1,8 @@
 package com.example.myapplication.ui.tenant;
 
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -12,6 +14,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -106,7 +109,21 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         initViews();
         setupRecyclerView();
         setupListeners();
+        checkNotificationPermission();
         loadTenantData();
+    }
+
+    private void checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                        this,
+                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                        102
+                );
+            }
+        }
     }
 
     @Override
@@ -114,12 +131,14 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         super.onStart();
         FirestoreSyncManager.getInstance(this).startRealtimeSync();
         FirestoreSyncManager.getInstance(this).addOnSyncChangeListener(syncChangeListener);
+        FirestoreSyncManager.getInstance(this).startListeningNotifications(sessionManager.getUserId(), this);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         FirestoreSyncManager.getInstance(this).removeOnSyncChangeListener(syncChangeListener);
+        FirestoreSyncManager.getInstance(this).stopListeningNotifications();
     }
 
     @Override
@@ -167,6 +186,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     private void setupListeners() {
         btnLogoutTenant.setOnClickListener(v -> {
             FirestoreSyncManager.getInstance(TenantMainActivity.this).stopRealtimeSync();
+            FirestoreSyncManager.getInstance(TenantMainActivity.this).stopListeningNotifications();
             sessionManager.logout();
             Intent intent = new Intent(TenantMainActivity.this, LoginActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

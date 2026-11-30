@@ -24,6 +24,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.DecimalFormat;
 import java.util.Calendar;
+import java.util.List;
 
 public class CreateInvoiceActivity extends AppCompatActivity {
 
@@ -373,6 +374,23 @@ public class CreateInvoiceActivity extends AppCompatActivity {
 
             long invoiceId = db.invoiceDao().insert(invoice);
             FirestoreSyncManager.getInstance(CreateInvoiceActivity.this).syncInvoice(invoice);
+
+            // Gửi thông báo real-time tới khách thuê nếu phòng đang có người ở
+            Contract activeContract = db.contractDao().getActiveContractByRoom(room.getId());
+            long targetTenantId = (activeContract != null) ? activeContract.getTenantId() : -1L;
+            if (targetTenantId <= 0) {
+                List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
+                if (tenants != null && !tenants.isEmpty()) {
+                    targetTenantId = tenants.get(0).getId();
+                }
+            }
+
+            if (targetTenantId > 0) {
+                String notifTitle = "Hóa đơn tiền phòng T" + month + "/" + year;
+                String notifMsg = "Phòng " + room.getRoomNumber() + " có hóa đơn mới tổng cộng " + df.format(totalAmount) + " đ. Bấm để xem mã VietQR thanh toán.";
+                FirestoreSyncManager.getInstance(CreateInvoiceActivity.this)
+                        .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "NEW_INVOICE");
+            }
 
             runOnUiThread(() -> {
                 Toast.makeText(CreateInvoiceActivity.this,

@@ -1,17 +1,29 @@
 package com.example.myapplication.data;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 
+import com.example.myapplication.R;
 import com.example.myapplication.data.database.AppDatabase;
+import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
+import com.example.myapplication.ui.tenant.TenantMainActivity;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.DocumentChange;
@@ -32,6 +44,10 @@ public class FirestoreSyncManager {
     public static final String COLLECTION_ROOMS = "rooms";
     public static final String COLLECTION_CONTRACTS = "contracts";
     public static final String COLLECTION_INVOICES = "invoices";
+    public static final String COLLECTION_NOTIFICATIONS = "notifications";
+
+    public static final String NOTIF_CHANNEL_ID = "TENANT_NOTIFICATION_CHANNEL";
+    public static final String NOTIF_CHANNEL_NAME = "Thông báo phòng trọ";
 
     public interface OnSyncChangeListener {
         void onDataChanged();
@@ -53,6 +69,7 @@ public class FirestoreSyncManager {
     private ListenerRegistration roomsListener;
     private ListenerRegistration contractsListener;
     private ListenerRegistration invoicesListener;
+    private ListenerRegistration notificationsListener;
 
     private boolean isListening = false;
 
@@ -241,6 +258,7 @@ public class FirestoreSyncManager {
             invoicesListener.remove();
             invoicesListener = null;
         }
+        stopListeningNotifications();
         isListening = false;
         Log.d(TAG, "Realtime listeners stopped.");
     }
@@ -308,6 +326,126 @@ public class FirestoreSyncManager {
                 .delete()
                 .addOnSuccessListener(aVoid -> Log.d(TAG, "Deleted invoice from cloud " + invoiceId))
                 .addOnFailureListener(e -> Log.e(TAG, "Failed to delete invoice from cloud", e));
+    }
+
+    // --- REALTIME NOTIFICATIONS ---
+
+    public void sendNotificationToTenant(long targetUserId, long roomId, String title, String message, String type) {
+        if (targetUserId <= 0) return;
+        long notifId = System.currentTimeMillis();
+        AppNotification notification = new AppNotification(
+                notifId,
+                targetUserId,
+                roomId,
+                title,
+                message,
+                type,
+                System.currentTimeMillis(),
+                false
+        );
+        firestore.collection(COLLECTION_NOTIFICATIONS)
+                .document(String.valueOf(notifId))
+                .set(notification)
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Sent notification to tenant " + targetUserId + ": " + title))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to send notification to tenant", e));
+    }
+
+    public synchronized void startListeningNotifications(long currentUserId, Context context) {
+        if (currentUserId <= 0 || context == null) return;
+        if (notificationsListener != null) {
+            notificationsListener.remove();
+            notificationsListener = null;
+        }
+
+        Context appContext = context.getApplicationContext();
+        createNotificationChannel(appContext);
+
+        notificationsListener = firestore.collection(COLLECTION_NOTIFICATIONS)
+                .whereEqualTo("targetUserId", currentUserId)
+                .whereEqualTo("isRead", false)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        Log.e(TAG, "Notifications listener error", error);
+                        return;
+                    }
+                    if (snapshots != null) {
+                        for (DocumentChange dc : snapshots.getDocumentChanges()) {
+                            if (dc.getType() == DocumentChange.Type.ADDED) {
+                                AppNotification notif = dc.getDocument().toObject(AppNotification.class);
+                                if (notif != null && !notif.isRead()) {
+                                    showSystemNotification(appContext, notif);
+                                    dc.getDocument().getReference().update("isRead", true);
+                                }
+                            }
+                        }
+                    }
+                });
+        Log.d(TAG, "Notifications listener started for user " + currentUserId);
+    }
+
+    public synchronized void stopListeningNotifications() {
+        if (notificationsListener != null) {
+            notificationsListener.remove();
+            notificationsListener = null;
+            Log.d(TAG, "Notifications listener stopped.");
+        }
+    }
+
+    private void createNotificationChannel(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                    NOTIF_CHANNEL_ID,
+                    NOTIF_CHANNEL_NAME,
+                    NotificationManager.IMPORTANCE_HIGH
+            );
+            channel.setDescription("Thông báo hóa đơn, thanh toán và hợp đồng phòng trọ");
+            channel.enableVibration(true);
+            channel.enableLights(true);
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (manager != null) {
+                manager.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    private void showSystemNotification(Context context, AppNotification notif) {
+        if (context == null || notif == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "POST_NOTIFICATIONS permission not granted, skipping notification display");
+                return;
+            }
+        }
+
+        Intent intent = new Intent(context, TenantMainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        intent.putExtra("NOTIFICATION_TYPE", notif.getType());
+        intent.putExtra("NOTIFICATION_ROOM_ID", notif.getRoomId());
+
+        int reqCode = (int) (notif.getId() % Integer.MAX_VALUE);
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                context,
+                reqCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0)
+        );
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, NOTIF_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_custom_launcher)
+                .setContentTitle(notif.getTitle())
+                .setContentText(notif.getMessage())
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(notif.getMessage()))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent);
+
+        try {
+            NotificationManagerCompat.from(context).notify(reqCode, builder.build());
+        } catch (SecurityException e) {
+            Log.e(TAG, "SecurityException showing notification", e);
+        }
     }
 
     // --- CROSS-DEVICE USER FETCH ---

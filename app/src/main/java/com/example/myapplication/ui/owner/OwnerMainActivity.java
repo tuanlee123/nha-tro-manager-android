@@ -40,6 +40,7 @@ import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -51,14 +52,11 @@ import java.util.concurrent.TimeUnit;
 
 public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.OnRoomActionListener {
 
-    private static final int REQ_NOTIFICATION_PERMISSION = 101;
-
     private TextView tvOwnerName;
     private TextView tvBoardingHouseName;
     private Button btnLogoutOwner;
     private Button btnRevenueStats;
     private Button btnConfigVietQr;
-    private Button btnCheckContractExpiry;
     private User currentOwner;
 
     private TextView tvTotalRoomsCount;
@@ -82,6 +80,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
     private final List<RoomAdapter.RoomItem> allRoomItems = new ArrayList<>();
     private int currentFilterId = R.id.chipAll;
+    private final DecimalFormat df = new DecimalFormat("#,###");
 
     private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = this::loadOwnerAndRoomData;
 
@@ -124,7 +123,6 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         btnLogoutOwner = findViewById(R.id.btnLogoutOwner);
         btnRevenueStats = findViewById(R.id.btnRevenueStats);
         btnConfigVietQr = findViewById(R.id.btnConfigVietQr);
-        btnCheckContractExpiry = findViewById(R.id.btnCheckContractExpiry);
 
         tvTotalRoomsCount = findViewById(R.id.tvTotalRoomsCount);
         tvVacantRoomsCount = findViewById(R.id.tvVacantRoomsCount);
@@ -166,8 +164,6 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         });
 
         btnConfigVietQr.setOnClickListener(v -> showConfigVietQrDialog());
-
-        btnCheckContractExpiry.setOnClickListener(v -> triggerContractReminderCheck());
 
         fabAddRoom.setOnClickListener(v -> {
             Intent intent = new Intent(OwnerMainActivity.this, RoomFormActivity.class);
@@ -456,6 +452,65 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
     }
 
     @Override
+    public void onRemindPayClick(Room room) {
+        if (room == null) return;
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            Invoice unpaidInvoice = db.invoiceDao().getUnpaidInvoiceByRoom(room.getId());
+            if (unpaidInvoice == null) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Phòng này chưa có hóa đơn nợ. Hãy bấm 'Chốt điện nước' để tạo hóa đơn trước!",
+                        Toast.LENGTH_SHORT).show());
+                return;
+            }
+
+            long targetTenantId = -1L;
+            String tenantName = null;
+            Contract activeContract = db.contractDao().getActiveContractByRoom(room.getId());
+            if (activeContract != null && activeContract.getTenantId() > 0) {
+                targetTenantId = activeContract.getTenantId();
+            }
+
+            if (targetTenantId <= 0) {
+                List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
+                if (tenants != null && !tenants.isEmpty()) {
+                    targetTenantId = tenants.get(0).getId();
+                }
+            }
+
+            if (targetTenantId > 0) {
+                User tenant = db.userDao().getUserById(targetTenantId);
+                if (tenant != null && !TextUtils.isEmpty(tenant.getFullName())) {
+                    tenantName = tenant.getFullName();
+                }
+            }
+
+            if (targetTenantId <= 0) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Không tìm thấy thông tin khách thuê của phòng này!",
+                        Toast.LENGTH_SHORT).show());
+                return;
+            }
+
+            String title = "Nhắc thanh toán tiền Phòng " + room.getRoomNumber();
+            String message = "Bạn có hóa đơn T" + unpaidInvoice.getMonth() + "/" + unpaidInvoice.getYear()
+                    + " số tiền " + df.format(unpaidInvoice.getTotalAmount()) + " đ chưa thanh toán. Vui lòng mở app để quét mã VietQR!";
+
+            FirestoreSyncManager.getInstance(OwnerMainActivity.this).sendNotificationToTenant(
+                    targetTenantId,
+                    room.getId(),
+                    title,
+                    message,
+                    "PAYMENT_REMINDER"
+            );
+
+            final String displayName = (tenantName != null) ? tenantName : "khách thuê";
+            runOnUiThread(() -> Toast.makeText(this,
+                    "Đã gửi thông báo nhắc chuyển tiền tới " + displayName + "!",
+                    Toast.LENGTH_SHORT).show());
+        });
+    }
+
+    @Override
     public void onDeleteClick(Room room) {
         boolean isOccupied = "DANG_THUE".equals(room.getStatus());
         String message = isOccupied
@@ -519,40 +574,5 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
                 ExistingPeriodicWorkPolicy.KEEP,
                 periodicRequest
         );
-    }
-
-    private void triggerContractReminderCheck() {
-        // Request POST_NOTIFICATIONS on Android 13+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(
-                        this,
-                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
-                        REQ_NOTIFICATION_PERMISSION
-                );
-                return;
-            }
-        }
-
-        executeOneTimeContractCheck();
-    }
-
-    private void executeOneTimeContractCheck() {
-        OneTimeWorkRequest oneTimeRequest = new OneTimeWorkRequest.Builder(ContractReminderWorker.class).build();
-        WorkManager.getInstance(this).enqueue(oneTimeRequest);
-        Toast.makeText(this, "Đang quét và kiểm tra hạn hợp đồng...", Toast.LENGTH_SHORT).show();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_NOTIFICATION_PERMISSION) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                executeOneTimeContractCheck();
-            } else {
-                Toast.makeText(this, "Cần cấp quyền thông báo để nhận cảnh báo hết hạn hợp đồng!", Toast.LENGTH_SHORT).show();
-            }
-        }
     }
 }

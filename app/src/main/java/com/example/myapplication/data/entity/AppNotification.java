@@ -1,0 +1,98 @@
+package com.example.myapplication.data.entity;
+
+public class AppNotification {
+    private long id;
+    private long targetUserId;
+    private long roomId;
+    private String title;
+    private String message;
+    private String type; // "NEW_INVOICE", "INVOICE_PAID", "CONTRACT_REMINDER"
+    private long createdAt;
+    private boolean isRead;
+
+    public AppNotification() {
+    }
+
+    public AppNotification(long id, long targetUserId, long roomId, String title, String message, String type, long createdAt, boolean isRead) {
+        this.id = id;
+        this.targetUserId = targetUserId;
+        this.roomId = roomId;
+        this.title = title;
+        this.message = message;
+        this.type = type;
+        this.createdAt = createdAt;
+        this.isRead = isRead;
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public long getTargetUserId() {
+        return targetUserId;
+    }
+
+    public void setTargetUserId(long targetUserId) {
+        this.targetUserId = targetUserId;
+    }
+
+    public long getRoomId() {
+        return roomId;
+    }
+
+    public void setRoomId(long roomId) {
+        this.roomId = roomId;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public long getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(long createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public boolean isRead() {
+        return isRead;
+    }
+
+    public void setRead(boolean read) {
+        isRead = read;
+    }
+
+    public boolean getIsRead() {
+        return isRead;
+    }
+
+    public void setIsRead(boolean isRead) {
+        this.isRead = isRead;
+    }
+}

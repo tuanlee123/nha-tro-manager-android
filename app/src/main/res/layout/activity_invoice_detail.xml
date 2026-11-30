@@ -494,6 +494,22 @@
                 app:icon="@android:drawable/checkbox_on_background"
                 app:iconTint="@color/white" />
 
+            <!-- Nhắc khách đóng tiền Button (Chỉ hiện khi chưa thanh toán & là Chủ trọ) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRemindTenantPay"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="10dp"
+                android:text="🔔 NHẮC KHÁCH ĐÓNG TIỀN"
+                android:textColor="@color/secondary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/secondary"
+                app:strokeWidth="1.5dp"
+                android:visibility="gone" />
+
             <!-- Chia sẻ hóa đơn Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnShareInvoice"

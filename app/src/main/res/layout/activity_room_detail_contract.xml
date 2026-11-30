@@ -436,6 +436,21 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
+                    <!-- Button Nhắc gia hạn hợp đồng (Chỉ hiện khi phòng đang có người thuê) -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRemindContractRenew"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:text="🔔 NHẮC GIA HẠN HỢP ĐỒNG"
+                        android:textColor="@color/secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:strokeColor="@color/secondary"
+                        app:strokeWidth="1dp"
+                        android:visibility="gone" />
+
                 </LinearLayout>
 
             </LinearLayout>

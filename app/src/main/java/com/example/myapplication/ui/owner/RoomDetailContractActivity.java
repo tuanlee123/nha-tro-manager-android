@@ -66,6 +66,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
     private TextView tvDetailDaysRemaining;
     private MaterialButton btnUpdateContract;
     private MaterialButton btnLiquidateContract;
+    private MaterialButton btnRemindContractRenew;
 
     // Card 3: Invoices
     private LinearLayout layoutInvoiceSummary;
@@ -151,6 +152,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         tvDetailDaysRemaining = findViewById(R.id.tvDetailDaysRemaining);
         btnUpdateContract = findViewById(R.id.btnUpdateContract);
         btnLiquidateContract = findViewById(R.id.btnLiquidateContract);
+        btnRemindContractRenew = findViewById(R.id.btnRemindContractRenew);
 
         layoutInvoiceSummary = findViewById(R.id.layoutInvoiceSummary);
         tvDetailInvoiceMonth = findViewById(R.id.tvDetailInvoiceMonth);
@@ -167,6 +169,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         btnCreateContract.setOnClickListener(v -> showCreateContractDialog());
         btnUpdateContract.setOnClickListener(v -> showUpdateContractDialog());
         btnLiquidateContract.setOnClickListener(v -> confirmLiquidateContract());
+        btnRemindContractRenew.setOnClickListener(v -> handleRemindContractRenew());
 
         btnGoCreateInvoice.setOnClickListener(v -> {
             Intent intent = new Intent(this, CreateInvoiceActivity.class);
@@ -557,5 +560,42 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Hủy", null)
                 .show();
+    }
+
+    private void handleRemindContractRenew() {
+        if (room == null) return;
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            long targetTenantId = -1L;
+            if (activeContract != null && activeContract.getTenantId() > 0) {
+                targetTenantId = activeContract.getTenantId();
+            } else if (currentTenant != null && currentTenant.getId() > 0) {
+                targetTenantId = currentTenant.getId();
+            } else {
+                java.util.List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
+                if (tenants != null && !tenants.isEmpty()) {
+                    targetTenantId = tenants.get(0).getId();
+                }
+            }
+
+            if (targetTenantId <= 0) {
+                runOnUiThread(() -> Toast.makeText(this, "Không tìm thấy khách thuê để gửi thông báo!", Toast.LENGTH_SHORT).show());
+                return;
+            }
+
+            final long finalTenantId = targetTenantId;
+            String expDateStr = (activeContract != null) ? sdf.format(new Date(activeContract.getEndDate())) : "sắp tới";
+            String title = "Thông báo hợp đồng thuê phòng";
+            String message = "Hợp đồng Phòng " + room.getRoomNumber() + " sắp đến hạn vào ngày " + expDateStr + ". Vui lòng liên hệ chủ trọ để gia hạn.";
+
+            FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).sendNotificationToTenant(
+                    finalTenantId,
+                    room.getId(),
+                    title,
+                    message,
+                    "CONTRACT_REMINDER"
+            );
+
+            runOnUiThread(() -> Toast.makeText(this, "Đã gửi thông báo nhắc gia hạn hợp đồng tới khách thuê!", Toast.LENGTH_SHORT).show());
+        });
     }
 }

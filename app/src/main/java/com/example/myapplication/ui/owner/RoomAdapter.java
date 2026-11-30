@@ -1,9 +1,11 @@
 package com.example.myapplication.ui.owner;
 
+import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -12,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.myapplication.R;
 import com.example.myapplication.data.entity.Room;
+import com.example.myapplication.ui.invoice.CreateInvoiceActivity;
 import com.google.android.material.card.MaterialCardView;
 
 import java.text.DecimalFormat;
@@ -37,6 +40,7 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         void onEditClick(Room room);
         void onDeleteClick(Room room);
         void onDebtClick(Room room);
+        void onRemindPayClick(Room room);
     }
 
     private final List<RoomItem> items = new ArrayList<>();
@@ -119,6 +123,23 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         holder.btnItemDeleteRoom.setOnClickListener(v -> {
             if (listener != null) listener.onDeleteClick(room);
         });
+
+        // Quick action buttons for occupied room
+        if (isOccupied) {
+            holder.layoutQuickActions.setVisibility(View.VISIBLE);
+            holder.btnQuickInvoice.setOnClickListener(v -> {
+                Intent intent = new Intent(holder.itemView.getContext(), CreateInvoiceActivity.class);
+                intent.putExtra(CreateInvoiceActivity.EXTRA_ROOM_ID, room.getId());
+                holder.itemView.getContext().startActivity(intent);
+            });
+            holder.btnQuickRemindPay.setOnClickListener(v -> {
+                if (listener != null) {
+                    listener.onRemindPayClick(room);
+                }
+            });
+        } else {
+            holder.layoutQuickActions.setVisibility(View.GONE);
+        }
     }
 
     @Override
@@ -138,6 +159,9 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         Button btnItemDeleteRoom;
         Button btnItemEditRoom;
         Button btnItemDetailRoom;
+        LinearLayout layoutQuickActions;
+        Button btnQuickInvoice;
+        Button btnQuickRemindPay;
 
         RoomViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -152,6 +176,9 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
             btnItemDeleteRoom = itemView.findViewById(R.id.btnItemDeleteRoom);
             btnItemEditRoom = itemView.findViewById(R.id.btnItemEditRoom);
             btnItemDetailRoom = itemView.findViewById(R.id.btnItemDetailRoom);
+            layoutQuickActions = itemView.findViewById(R.id.layoutQuickActions);
+            btnQuickInvoice = itemView.findViewById(R.id.btnQuickInvoice);
+            btnQuickRemindPay = itemView.findViewById(R.id.btnQuickRemindPay);
         }
     }
 }
