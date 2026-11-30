@@ -95,7 +95,21 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         initViews();
         setupRecyclerView();
         setupListeners();
+        checkNotificationPermission();
         schedulePeriodicContractReminder();
+    }
+
+    private void checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                        this,
+                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                        101
+                );
+            }
+        }
     }
 
     @Override
@@ -103,12 +117,14 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         super.onStart();
         FirestoreSyncManager.getInstance(this).startRealtimeSync();
         FirestoreSyncManager.getInstance(this).addOnSyncChangeListener(syncChangeListener);
+        FirestoreSyncManager.getInstance(this).startListeningNotifications(sessionManager.getUserId(), this);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         FirestoreSyncManager.getInstance(this).removeOnSyncChangeListener(syncChangeListener);
+        FirestoreSyncManager.getInstance(this).stopListeningNotifications();
     }
 
     @Override
@@ -150,6 +166,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
     private void setupListeners() {
         btnLogoutOwner.setOnClickListener(v -> {
+            FirestoreSyncManager.getInstance(OwnerMainActivity.this).stopListeningNotifications();
             FirestoreSyncManager.getInstance(OwnerMainActivity.this).stopRealtimeSync();
             sessionManager.logout();
             Intent intent = new Intent(OwnerMainActivity.this, LoginActivity.class);

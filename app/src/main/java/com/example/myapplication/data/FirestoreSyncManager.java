@@ -23,7 +23,9 @@ import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
+import com.example.myapplication.ui.owner.OwnerMainActivity;
 import com.example.myapplication.ui.tenant.TenantMainActivity;
+import com.example.myapplication.utils.SessionManager;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.DocumentChange;
@@ -346,8 +348,12 @@ public class FirestoreSyncManager {
         firestore.collection(COLLECTION_NOTIFICATIONS)
                 .document(String.valueOf(notifId))
                 .set(notification)
-                .addOnSuccessListener(aVoid -> Log.d(TAG, "Sent notification to tenant " + targetUserId + ": " + title))
-                .addOnFailureListener(e -> Log.e(TAG, "Failed to send notification to tenant", e));
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Sent notification to user " + targetUserId + ": " + title))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to send notification to user", e));
+    }
+
+    public void sendNotification(long targetUserId, long roomId, String title, String message, String type) {
+        sendNotificationToTenant(targetUserId, roomId, title, message, type);
     }
 
     public synchronized void startListeningNotifications(long currentUserId, Context context) {
@@ -418,7 +424,11 @@ public class FirestoreSyncManager {
             }
         }
 
-        Intent intent = new Intent(context, TenantMainActivity.class);
+        SessionManager sessionManager = new SessionManager(context);
+        boolean isOwner = "OWNER".equalsIgnoreCase(sessionManager.getRole());
+        Class<?> targetActivity = isOwner ? OwnerMainActivity.class : TenantMainActivity.class;
+
+        Intent intent = new Intent(context, targetActivity);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         intent.putExtra("NOTIFICATION_TYPE", notif.getType());
         intent.putExtra("NOTIFICATION_ROOM_ID", notif.getRoomId());

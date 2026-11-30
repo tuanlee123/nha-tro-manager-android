@@ -65,6 +65,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
 
     private MaterialButton btnMarkAsPaid;
     private MaterialButton btnRemindTenantPay;
+    private MaterialButton btnNotifyPaid;
     private MaterialButton btnShareInvoice;
 
     private AppDatabase db;
@@ -142,6 +143,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
 
         btnMarkAsPaid = findViewById(R.id.btnMarkAsPaid);
         btnRemindTenantPay = findViewById(R.id.btnRemindTenantPay);
+        btnNotifyPaid = findViewById(R.id.btnNotifyPaid);
         btnShareInvoice = findViewById(R.id.btnShareInvoice);
     }
 
@@ -150,6 +152,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         btnReloadVietQr.setOnClickListener(v -> loadVietQrImage());
         btnMarkAsPaid.setOnClickListener(v -> confirmMarkAsPaid());
         btnRemindTenantPay.setOnClickListener(v -> handleRemindTenantPay());
+        btnNotifyPaid.setOnClickListener(v -> handleNotifyPaid());
         btnShareInvoice.setOnClickListener(v -> handleShareInvoice());
     }
 
@@ -207,6 +210,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
             tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
             btnMarkAsPaid.setVisibility(View.GONE);
             btnRemindTenantPay.setVisibility(View.GONE);
+            btnNotifyPaid.setVisibility(View.GONE);
             layoutPaymentQr.setVisibility(View.GONE);
             layoutPaidNotice.setVisibility(View.VISIBLE);
 
@@ -224,8 +228,10 @@ public class InvoiceDetailActivity extends AppCompatActivity {
 
             tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
             boolean isOwner = "OWNER".equalsIgnoreCase(sessionManager.getRole());
+            boolean isTenant = "TENANT".equalsIgnoreCase(sessionManager.getRole());
             btnMarkAsPaid.setVisibility(isOwner ? View.VISIBLE : View.GONE);
             btnRemindTenantPay.setVisibility(isOwner ? View.VISIBLE : View.GONE);
+            btnNotifyPaid.setVisibility(isTenant ? View.VISIBLE : View.GONE);
             layoutPaymentQr.setVisibility(View.VISIBLE);
             layoutPaidNotice.setVisibility(View.GONE);
             tvDetailPaidAt.setVisibility(View.GONE);
@@ -444,5 +450,66 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                 Toast.makeText(InvoiceDetailActivity.this, "Đã gửi thông báo nhắc đóng tiền tới khách thuê!", Toast.LENGTH_SHORT).show();
             });
         });
+    }
+
+    private void handleNotifyPaid() {
+        if (invoice == null) return;
+
+        new AlertDialog.Builder(this)
+                .setTitle("Xác nhận báo thanh toán?")
+                .setMessage("Bạn đã chuyển khoản thanh toán hóa đơn T" + invoice.getMonth() + "/" + invoice.getYear()
+                        + " số tiền " + df.format(invoice.getTotalAmount())
+                        + " đ qua VietQR chưa? Hệ thống sẽ gửi thông báo để chủ trọ kiểm tra và xác nhận.")
+                .setPositiveButton("Gửi thông báo", (dialog, which) -> {
+                    AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                        long targetOwnerId = (invoice.getOwnerId() > 0) ? invoice.getOwnerId()
+                                : ((room != null && room.getOwnerId() > 0) ? room.getOwnerId()
+                                : (owner != null ? owner.getId() : -1L));
+
+                        if (targetOwnerId <= 0) {
+                            User firstOwner = db.userDao().getFirstOwner();
+                            if (firstOwner != null) {
+                                targetOwnerId = firstOwner.getId();
+                            }
+                        }
+
+                        if (targetOwnerId <= 0) {
+                            runOnUiThread(() -> Toast.makeText(this,
+                                    "Không tìm thấy thông tin chủ trọ để gửi thông báo!",
+                                    Toast.LENGTH_SHORT).show());
+                            return;
+                        }
+
+                        String tenantName = sessionManager.getFullName();
+                        if (TextUtils.isEmpty(tenantName) && tenant != null && !TextUtils.isEmpty(tenant.getFullName())) {
+                            tenantName = tenant.getFullName();
+                        }
+                        if (TextUtils.isEmpty(tenantName)) {
+                            tenantName = "Khách thuê";
+                        }
+
+                        String roomNum = (room != null) ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
+                        String title = "Khách báo đã đóng tiền Phòng " + roomNum;
+                        String message = "Khách thuê " + tenantName + " báo đã chuyển khoản hóa đơn T"
+                                + invoice.getMonth() + "/" + invoice.getYear() + " ("
+                                + df.format(invoice.getTotalAmount()) + " đ). Vui lòng kiểm tra tài khoản và xác nhận!";
+
+                        FirestoreSyncManager.getInstance(InvoiceDetailActivity.this).sendNotification(
+                                targetOwnerId,
+                                (room != null ? room.getId() : invoice.getRoomId()),
+                                title,
+                                message,
+                                "TENANT_REPORT_PAID"
+                        );
+
+                        runOnUiThread(() -> {
+                            btnNotifyPaid.setText("⏳ ĐÃ GỬI BÁO THANH TOÁN (CHỜ CHỦ XÁC NHẬN)");
+                            btnNotifyPaid.setEnabled(false);
+                            Toast.makeText(this, "Đã gửi thông báo cho chủ trọ! Vui lòng chờ chủ trọ xác nhận.", Toast.LENGTH_SHORT).show();
+                        });
+                    });
+                })
+                .setNegativeButton("Chưa", null)
+                .show();
     }
 }
