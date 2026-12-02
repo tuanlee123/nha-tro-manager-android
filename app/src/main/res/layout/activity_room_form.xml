@@ -209,6 +209,23 @@
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
+                <!-- Max Tenants -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilMaxTenants"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:hint="Số người ở tối đa (1 - 6)">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etMaxTenants"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="4" />
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <!-- QR Token hint/custom -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilQrToken"

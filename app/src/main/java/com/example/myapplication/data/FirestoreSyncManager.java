@@ -37,6 +37,7 @@ import com.google.firebase.firestore.WriteBatch;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class FirestoreSyncManager {
 
@@ -60,6 +61,7 @@ public class FirestoreSyncManager {
     }
 
     private static volatile FirestoreSyncManager instance;
+    private static final AtomicLong lastNotifId = new AtomicLong(0);
 
     private final FirebaseFirestore firestore;
     private final AppDatabase db;
@@ -162,6 +164,7 @@ public class FirestoreSyncManager {
                             for (DocumentChange dc : snapshots.getDocumentChanges()) {
                                 Room r = dc.getDocument().toObject(Room.class);
                                 if (r != null) {
+                                    if (r.getMaxTenants() <= 0) r.setMaxTenants(4);
                                     if (dc.getType() == DocumentChange.Type.ADDED ||
                                             dc.getType() == DocumentChange.Type.MODIFIED) {
                                         db.roomDao().insert(r);
@@ -334,7 +337,8 @@ public class FirestoreSyncManager {
 
     public void sendNotificationToTenant(long targetUserId, long roomId, String title, String message, String type) {
         if (targetUserId <= 0) return;
-        long notifId = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
+        long notifId = lastNotifId.updateAndGet(prev -> now > prev ? now : prev + 1);
         AppNotification notification = new AppNotification(
                 notifId,
                 targetUserId,
@@ -342,7 +346,7 @@ public class FirestoreSyncManager {
                 title,
                 message,
                 type,
-                System.currentTimeMillis(),
+                now,
                 false
         );
         firestore.collection(COLLECTION_NOTIFICATIONS)
@@ -520,7 +524,10 @@ public class FirestoreSyncManager {
                             if (taskRooms.isSuccessful() && taskRooms.getResult() != null) {
                                 for (DocumentSnapshot doc : taskRooms.getResult().getDocuments()) {
                                     Room r = doc.toObject(Room.class);
-                                    if (r != null) db.roomDao().insert(r);
+                                    if (r != null) {
+                                        if (r.getMaxTenants() <= 0) r.setMaxTenants(4);
+                                        db.roomDao().insert(r);
+                                    }
                                 }
                             }
                             if (taskContracts.isSuccessful() && taskContracts.getResult() != null) {
@@ -575,7 +582,10 @@ public class FirestoreSyncManager {
                                 if (taskRooms.isSuccessful() && taskRooms.getResult() != null) {
                                     for (DocumentSnapshot doc : taskRooms.getResult().getDocuments()) {
                                         Room r = doc.toObject(Room.class);
-                                        if (r != null) db.roomDao().insert(r);
+                                        if (r != null) {
+                                            if (r.getMaxTenants() <= 0) r.setMaxTenants(4);
+                                            db.roomDao().insert(r);
+                                        }
                                     }
                                 }
                                 if (taskContracts.isSuccessful() && taskContracts.getResult() != null) {
@@ -613,7 +623,10 @@ public class FirestoreSyncManager {
                                 if (taskRooms.isSuccessful() && taskRooms.getResult() != null) {
                                     for (DocumentSnapshot doc : taskRooms.getResult().getDocuments()) {
                                         Room r = doc.toObject(Room.class);
-                                        if (r != null) db.roomDao().insert(r);
+                                        if (r != null) {
+                                            if (r.getMaxTenants() <= 0) r.setMaxTenants(4);
+                                            db.roomDao().insert(r);
+                                        }
                                     }
                                 }
                             } catch (Exception e) {

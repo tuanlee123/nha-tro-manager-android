@@ -19,6 +19,7 @@ public class User {
     private String bankAccountNo; // Owner bank account number
     private String bankAccountName; // Owner bank account holder name
     private Long roomId; // Nullable, room ID tenant is currently staying in
+    public Long pendingRoomId; // Nullable, room ID tenant is waiting for owner approval
 
     public User() {
     }
@@ -123,5 +124,13 @@ public class User {
 
     public void setRoomId(Long roomId) {
         this.roomId = roomId;
+    }
+
+    public Long getPendingRoomId() {
+        return pendingRoomId;
+    }
+
+    public void setPendingRoomId(Long pendingRoomId) {
+        this.pendingRoomId = pendingRoomId;
     }
 }

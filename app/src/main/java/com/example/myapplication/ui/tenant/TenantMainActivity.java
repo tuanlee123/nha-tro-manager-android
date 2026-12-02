@@ -37,12 +37,15 @@ import com.journeyapps.barcodescanner.ScanOptions;
 
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 public class TenantMainActivity extends AppCompatActivity implements InvoiceHistoryAdapter.OnInvoiceClickListener {
 
@@ -57,6 +60,11 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     private MaterialButton btnScanQrJoinRoom;
     private EditText etManualToken;
     private MaterialButton btnJoinWithManualToken;
+
+    // State 1B: Pending Approval
+    private LinearLayout layoutPendingApproval;
+    private TextView tvPendingRoomStatus;
+    private MaterialButton btnCancelJoinRequest;
 
     // State 2: Has room
     private LinearLayout layoutHasRoom;
@@ -158,6 +166,10 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         etManualToken = findViewById(R.id.etManualToken);
         btnJoinWithManualToken = findViewById(R.id.btnJoinWithManualToken);
 
+        layoutPendingApproval = findViewById(R.id.layoutPendingApproval);
+        tvPendingRoomStatus = findViewById(R.id.tvPendingRoomStatus);
+        btnCancelJoinRequest = findViewById(R.id.btnCancelJoinRequest);
+
         layoutHasRoom = findViewById(R.id.layoutHasRoom);
         tvTenantRoomNumber = findViewById(R.id.tvTenantRoomNumber);
         tvTenantRoomPrice = findViewById(R.id.tvTenantRoomPrice);
@@ -213,6 +225,8 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
             }
             handleJoinWithToken(token);
         });
+
+        btnCancelJoinRequest.setOnClickListener(v -> cancelJoinRoomRequest());
     }
 
     private void loadTenantData() {
@@ -224,30 +238,87 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
             if (currentTenant == null) return;
 
             Long roomId = currentTenant.getRoomId();
+            Long pendingRoomId = currentTenant.getPendingRoomId();
 
             if (roomId == null || roomId <= 0) {
-                // State 1: No room
                 currentRoom = null;
                 currentContract = null;
-                User owner = db.userDao().getFirstOwner();
 
-                runOnUiThread(() -> {
-                    sessionManager.updateRoomId(null);
-                    layoutNoRoom.setVisibility(View.VISIBLE);
-                    layoutHasRoom.setVisibility(View.GONE);
-                    btnLeaveRoomTenant.setVisibility(View.GONE);
-
-                    if (owner != null && owner.getBoardingHouseName() != null) {
-                        tvTenantBoardingHouse.setText(owner.getBoardingHouseName());
-                    } else {
-                        tvTenantBoardingHouse.setText("Khu trọ");
+                if (pendingRoomId != null && pendingRoomId > 0) {
+                    // State 1B: Pending owner approval
+                    Room pendingRoom = db.roomDao().getRoomById(pendingRoomId);
+                    User owner = null;
+                    if (pendingRoom != null && pendingRoom.getOwnerId() > 0) {
+                        owner = db.userDao().getUserById(pendingRoom.getOwnerId());
                     }
-                });
+                    if (owner == null) {
+                        owner = db.userDao().getFirstOwner();
+                    }
+                    final User finalOwner = owner;
+                    final String pendingRoomNum = pendingRoom != null ? pendingRoom.getRoomNumber() : String.valueOf(pendingRoomId);
+
+                    runOnUiThread(() -> {
+                        sessionManager.updateRoomId(null);
+                        layoutNoRoom.setVisibility(View.GONE);
+                        layoutPendingApproval.setVisibility(View.VISIBLE);
+                        layoutHasRoom.setVisibility(View.GONE);
+                        btnLeaveRoomTenant.setVisibility(View.GONE);
+                        tvPendingRoomStatus.setText("⏳ Đang chờ chủ trọ duyệt vào Phòng " + pendingRoomNum);
+
+                        if (finalOwner != null && finalOwner.getBoardingHouseName() != null) {
+                            tvTenantBoardingHouse.setText(finalOwner.getBoardingHouseName());
+                        } else {
+                            tvTenantBoardingHouse.setText("Khu trọ");
+                        }
+                    });
+                } else {
+                    // State 1: No room
+                    User owner = db.userDao().getFirstOwner();
+
+                    runOnUiThread(() -> {
+                        sessionManager.updateRoomId(null);
+                        layoutNoRoom.setVisibility(View.VISIBLE);
+                        layoutPendingApproval.setVisibility(View.GONE);
+                        layoutHasRoom.setVisibility(View.GONE);
+                        btnLeaveRoomTenant.setVisibility(View.GONE);
+
+                        if (owner != null && owner.getBoardingHouseName() != null) {
+                            tvTenantBoardingHouse.setText(owner.getBoardingHouseName());
+                        } else {
+                            tvTenantBoardingHouse.setText("Khu trọ");
+                        }
+                    });
+                }
             } else {
                 // State 2: Has room
                 currentRoom = db.roomDao().getRoomById(roomId);
                 currentContract = db.contractDao().getActiveContractByRoom(roomId);
-                List<Invoice> invoices = db.invoiceDao().getInvoicesByRoom(roomId);
+                List<User> roommates = db.userDao().getTenantsByRoom(roomId);
+                int occupantCount = (roommates != null && !roommates.isEmpty()) ? roommates.size() : 1;
+
+                // Cô lập hóa đơn theo hợp đồng hiện tại (khách mới không thấy hóa đơn của chủ/khách cũ)
+                List<Invoice> invoices = new ArrayList<>();
+                if (currentContract != null) {
+                    List<Invoice> contractInvoices = db.invoiceDao().getInvoicesByContract(currentContract.getId());
+                    Set<Long> seenIds = new HashSet<>();
+                    if (contractInvoices != null) {
+                        for (Invoice inv : contractInvoices) {
+                            invoices.add(inv);
+                            seenIds.add(inv.getId());
+                        }
+                    }
+                    // Fallback cho hóa đơn cũ (contractId == 0) phát sinh trong thời gian hợp đồng hiện tại
+                    List<Invoice> roomInvoices = db.invoiceDao().getInvoicesByRoom(roomId);
+                    if (roomInvoices != null) {
+                        for (Invoice inv : roomInvoices) {
+                            if (inv.getContractId() == 0
+                                    && inv.getCreatedAt() >= currentContract.getStartDate()
+                                    && !seenIds.contains(inv.getId())) {
+                                invoices.add(inv);
+                            }
+                        }
+                    }
+                }
 
                 User owner = null;
                 if (currentRoom != null && currentRoom.getOwnerId() > 0) {
@@ -266,6 +337,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 runOnUiThread(() -> {
                     sessionManager.updateRoomId(roomId);
                     layoutNoRoom.setVisibility(View.GONE);
+                    layoutPendingApproval.setVisibility(View.GONE);
                     layoutHasRoom.setVisibility(View.VISIBLE);
                     btnLeaveRoomTenant.setVisibility(View.VISIBLE);
 
@@ -273,7 +345,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         tvTenantBoardingHouse.setText(finalOwner.getBoardingHouseName());
                     }
 
-                    bindRoomData();
+                    bindRoomData(occupantCount);
                     bindContractData();
                     bindInvoicesData(invoices, map);
                 });
@@ -281,10 +353,11 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         });
     }
 
-    private void bindRoomData() {
+    private void bindRoomData(int occupantCount) {
         if (currentRoom == null) return;
 
-        tvTenantRoomNumber.setText("Phòng " + currentRoom.getRoomNumber());
+        int maxTenants = currentRoom.getMaxTenants() > 0 ? currentRoom.getMaxTenants() : 4;
+        tvTenantRoomNumber.setText("Phòng " + currentRoom.getRoomNumber() + " (" + occupantCount + "/" + maxTenants + " người)");
         tvTenantRoomPrice.setText("Giá thuê cơ bản: " + df.format(currentRoom.getBasePrice()) + " đ/tháng");
 
         String rates = String.format(Locale.getDefault(),
@@ -433,71 +506,159 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
             return;
         }
 
-        // Chặn quét QR đè lên phòng đang có người ở
-        if (!"TRONG".equalsIgnoreCase(room.getStatus())) {
-            new AlertDialog.Builder(TenantMainActivity.this)
-                    .setTitle("Phòng đã có người ở")
-                    .setMessage("Phòng này hiện đã có người thuê. Vui lòng liên hệ chủ trọ để lấy mã phòng trống!")
-                    .setPositiveButton("Đã hiểu", null)
-                    .show();
-            return;
-        }
+        long currentUserId = sessionManager.getUserId();
+        int maxTenants = room.getMaxTenants() > 0 ? room.getMaxTenants() : 4;
 
-        processJoinRoom(room);
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            List<User> localTenants = db.userDao().getTenantsByRoom(room.getId());
+            int localCount = localTenants != null ? localTenants.size() : 0;
+            if (localCount == 0 && "DANG_THUE".equalsIgnoreCase(room.getStatus())) {
+                localCount = 1;
+            }
+            if (localCount >= maxTenants) {
+                runOnUiThread(() -> new AlertDialog.Builder(TenantMainActivity.this)
+                        .setTitle("Phòng đã đủ người")
+                        .setMessage("Phòng này đã đủ số người tối đa (" + maxTenants + " người). Vui lòng liên hệ chủ trọ!")
+                        .setPositiveButton("Đã hiểu", null)
+                        .show());
+                return;
+            }
+
+            // Kiểm tra phòng đã có người khác đang chờ duyệt hay chưa (local)
+            User localPending = db.userDao().getPendingTenantByRoomId(room.getId());
+            if (localPending != null && localPending.getId() != currentUserId) {
+                runOnUiThread(() -> new AlertDialog.Builder(TenantMainActivity.this)
+                        .setTitle("Phòng đang có người chờ duyệt")
+                        .setMessage("Phòng này đang có khách khác chờ chủ trọ duyệt. Vui lòng thử lại sau!")
+                        .setPositiveButton("Đã hiểu", null)
+                        .show());
+                return;
+            }
+
+            // Double check Firestore for current occupants and pending requests across devices
+            FirebaseFirestore.getInstance().collection("users")
+                    .whereEqualTo("roomId", room.getId())
+                    .get()
+                    .addOnSuccessListener(occSnap -> {
+                        int remoteCount = 0;
+                        if (occSnap != null && !occSnap.isEmpty()) {
+                            for (com.google.firebase.firestore.DocumentSnapshot doc : occSnap.getDocuments()) {
+                                User occUser = doc.toObject(User.class);
+                                if (occUser != null) {
+                                    remoteCount++;
+                                    AppDatabase.getDatabaseWriteExecutor().execute(() -> db.userDao().insert(occUser));
+                                }
+                            }
+                        }
+                        if (remoteCount == 0 && "DANG_THUE".equalsIgnoreCase(room.getStatus())) {
+                            remoteCount = 1;
+                        }
+                        final int effectiveCount = Math.max(remoteCount, localTenants != null ? localTenants.size() : 0);
+                        if (effectiveCount >= maxTenants) {
+                            runOnUiThread(() -> new AlertDialog.Builder(TenantMainActivity.this)
+                                    .setTitle("Phòng đã đủ người")
+                                    .setMessage("Phòng này đã đủ số người tối đa (" + maxTenants + " người). Vui lòng liên hệ chủ trọ!")
+                                    .setPositiveButton("Đã hiểu", null)
+                                    .show());
+                            return;
+                        }
+
+                        final boolean isOccupiedRoom = effectiveCount > 0 || "DANG_THUE".equalsIgnoreCase(room.getStatus());
+                        FirebaseFirestore.getInstance().collection("users")
+                                .whereEqualTo("pendingRoomId", room.getId())
+                                .limit(1)
+                                .get()
+                                .addOnSuccessListener(snap -> {
+                                    User remotePending = null;
+                                    if (!snap.isEmpty()) {
+                                        remotePending = snap.getDocuments().get(0).toObject(User.class);
+                                    }
+                                    if (remotePending != null && "TENANT".equalsIgnoreCase(remotePending.getRole())
+                                            && remotePending.getId() != currentUserId) {
+                                        final User foundPending = remotePending;
+                                        AppDatabase.getDatabaseWriteExecutor().execute(() -> db.userDao().insert(foundPending));
+                                        runOnUiThread(() -> new AlertDialog.Builder(TenantMainActivity.this)
+                                                .setTitle("Phòng đang có người chờ duyệt")
+                                                .setMessage("Phòng này đang có khách khác chờ chủ trọ duyệt. Vui lòng thử lại sau!")
+                                                .setPositiveButton("Đã hiểu", null)
+                                                .show());
+                                    } else {
+                                        submitJoinRoomRequest(room, isOccupiedRoom);
+                                    }
+                                })
+                                .addOnFailureListener(e -> submitJoinRoomRequest(room, isOccupiedRoom));
+                    })
+                    .addOnFailureListener(e -> {
+                        boolean isOccupiedRoom = "DANG_THUE".equalsIgnoreCase(room.getStatus())
+                                || (localTenants != null && !localTenants.isEmpty());
+                        submitJoinRoomRequest(room, isOccupiedRoom);
+                    });
+        });
     }
 
-    private void processJoinRoom(Room room) {
+    private void submitJoinRoomRequest(Room room, boolean isOccupied) {
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
             long userId = sessionManager.getUserId();
             User user = db.userDao().getUserById(userId);
 
-            long ownerId = room.getOwnerId();
             if (user != null) {
-                user.setRoomId(room.getId());
+                user.setPendingRoomId(room.getId());
                 db.userDao().update(user);
                 FirestoreSyncManager.getInstance(TenantMainActivity.this).syncUser(user);
             }
 
-            // Update room status and regenerate QR join token immediately
-            room.setStatus("DANG_THUE");
-            String cleanNum = room.getRoomNumber() != null ? room.getRoomNumber().replaceAll("[^a-zA-Z0-9]", "") : "";
-            String newToken = "JOIN" + cleanNum + "_" + (1000 + new Random().nextInt(9000));
-            room.setQrJoinToken(newToken);
-            db.roomDao().update(room);
-            FirestoreSyncManager.getInstance(TenantMainActivity.this).syncRoom(room);
-
-            // Check / create active contract
-            Contract activeContract = db.contractDao().getActiveContractByRoom(room.getId());
-            if (activeContract == null) {
-                long now = System.currentTimeMillis();
-                long sixMonthsLater = now + (180L * 24 * 60 * 60 * 1000);
-                long newContractId = System.currentTimeMillis();
-                Contract newContract = new Contract(
-                        ownerId,
-                        room.getId(),
-                        userId,
-                        now,
-                        sixMonthsLater,
-                        room.getBasePrice(),
-                        true
-                );
-                newContract.setId(newContractId);
-                db.contractDao().insert(newContract);
-                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncContract(newContract);
-            } else {
-                if (activeContract.getOwnerId() <= 0) {
-                    activeContract.setOwnerId(ownerId);
-                    db.contractDao().update(activeContract);
+            long targetOwnerId = room.getOwnerId();
+            if (targetOwnerId <= 0) {
+                User firstOwner = db.userDao().getFirstOwner();
+                if (firstOwner != null) {
+                    targetOwnerId = firstOwner.getId();
                 }
-                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncContract(activeContract);
             }
 
-            sessionManager.updateRoomId(room.getId());
+            String tenantName = (user != null && !TextUtils.isEmpty(user.getFullName()))
+                    ? user.getFullName() : sessionManager.getFullName();
+            String tenantPhone = (user != null && !TextUtils.isEmpty(user.getPhone()))
+                    ? user.getPhone() : "";
+
+            if (targetOwnerId > 0) {
+                String title = isOccupied
+                        ? "Yêu cầu ở ghép Phòng " + room.getRoomNumber()
+                        : "Yêu cầu thuê Phòng " + room.getRoomNumber();
+                String message = isOccupied
+                        ? "Khách " + tenantName + " (" + tenantPhone + ") xin ở ghép Phòng " + room.getRoomNumber() + ". Vui lòng mở app để duyệt!"
+                        : "Khách thuê " + tenantName + " (" + tenantPhone + ") vừa quét mã xin vào Phòng " + room.getRoomNumber() + ". Vui lòng mở app để duyệt!";
+                FirestoreSyncManager.getInstance(TenantMainActivity.this).sendNotification(
+                        targetOwnerId,
+                        room.getId(),
+                        title,
+                        message,
+                        "JOIN_REQUEST"
+                );
+            }
 
             runOnUiThread(() -> {
-                Toast.makeText(TenantMainActivity.this,
-                        "Nhận phòng " + room.getRoomNumber() + " thành công!",
-                        Toast.LENGTH_SHORT).show();
+                etManualToken.setText("");
+                String toastMsg = isOccupied
+                        ? "Đã gửi yêu cầu ở ghép Phòng " + room.getRoomNumber() + ". Vui lòng chờ chủ trọ duyệt!"
+                        : "Đã gửi yêu cầu thuê Phòng " + room.getRoomNumber() + ". Vui lòng chờ chủ trọ duyệt!";
+                Toast.makeText(TenantMainActivity.this, toastMsg, Toast.LENGTH_LONG).show();
+                loadTenantData();
+            });
+        });
+    }
+
+    private void cancelJoinRoomRequest() {
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            long userId = sessionManager.getUserId();
+            User user = db.userDao().getUserById(userId);
+            if (user != null) {
+                user.setPendingRoomId(null);
+                db.userDao().update(user);
+                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncUser(user);
+            }
+
+            runOnUiThread(() -> {
+                Toast.makeText(TenantMainActivity.this, "Đã hủy yêu cầu nhận phòng!", Toast.LENGTH_SHORT).show();
                 loadTenantData();
             });
         });
@@ -519,18 +680,29 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                             FirestoreSyncManager.getInstance(TenantMainActivity.this).syncUser(user);
                         }
 
-                        // Regenerate token & set status
-                        String cleanNum = currentRoom.getRoomNumber().replaceAll("[^a-zA-Z0-9]", "");
-                        String newToken = "JOIN" + cleanNum + "_" + (1000 + new Random().nextInt(9000));
-                        currentRoom.setStatus("TRONG");
-                        currentRoom.setQrJoinToken(newToken);
-                        db.roomDao().update(currentRoom);
-                        FirestoreSyncManager.getInstance(TenantMainActivity.this).syncRoom(currentRoom);
+                        // Kiểm tra xem trong phòng còn người ở ghép nào không
+                        List<User> remainingTenants = db.userDao().getTenantsByRoom(currentRoom.getId());
+                        if (remainingTenants != null && !remainingTenants.isEmpty()) {
+                            // Vẫn còn bạn cùng phòng -> giữ nguyên trạng thái DANG_THUE và hợp đồng đang hoạt động
+                            if (currentContract != null && currentContract.getTenantId() == userId) {
+                                currentContract.setTenantId(remainingTenants.get(0).getId());
+                                db.contractDao().update(currentContract);
+                                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncContract(currentContract);
+                            }
+                        } else {
+                            // Không còn ai trong phòng -> trả phòng về TRONG, đổi QR token mới và kết thúc hợp đồng
+                            String cleanNum = currentRoom.getRoomNumber().replaceAll("[^a-zA-Z0-9]", "");
+                            String newToken = "JOIN" + cleanNum + "_" + (1000 + new Random().nextInt(9000));
+                            currentRoom.setStatus("TRONG");
+                            currentRoom.setQrJoinToken(newToken);
+                            db.roomDao().update(currentRoom);
+                            FirestoreSyncManager.getInstance(TenantMainActivity.this).syncRoom(currentRoom);
 
-                        if (currentContract != null) {
-                            currentContract.setActive(false);
-                            db.contractDao().update(currentContract);
-                            FirestoreSyncManager.getInstance(TenantMainActivity.this).syncContract(currentContract);
+                            if (currentContract != null) {
+                                currentContract.setActive(false);
+                                db.contractDao().update(currentContract);
+                                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncContract(currentContract);
+                            }
                         }
 
                         sessionManager.updateRoomId(null);

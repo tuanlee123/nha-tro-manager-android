@@ -19,6 +19,7 @@ public class Room {
     private int currentBikeCount;
     private String status; // "TRONG" or "DANG_THUE"
     private String qrJoinToken; // Unique token for QR room joining, e.g. "JOIN_P101_2026"
+    public int maxTenants = 4; // Maximum number of tenants allowed in this room
 
     public Room() {
     }
@@ -148,5 +149,13 @@ public class Room {
 
     public void setQrJoinToken(String qrJoinToken) {
         this.qrJoinToken = qrJoinToken;
+    }
+
+    public int getMaxTenants() {
+        return maxTenants > 0 ? maxTenants : 4;
+    }
+
+    public void setMaxTenants(int maxTenants) {
+        this.maxTenants = maxTenants;
     }
 }

@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.myapplication.R;
 import com.example.myapplication.data.entity.Room;
+import com.example.myapplication.data.entity.User;
 import com.example.myapplication.ui.invoice.CreateInvoiceActivity;
 import com.google.android.material.card.MaterialCardView;
 
@@ -27,11 +28,13 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         public Room room;
         public String tenantName;
         public boolean hasDebt;
+        public User pendingTenant;
 
-        public RoomItem(Room room, String tenantName, boolean hasDebt) {
+        public RoomItem(Room room, String tenantName, boolean hasDebt, User pendingTenant) {
             this.room = room;
             this.tenantName = tenantName;
             this.hasDebt = hasDebt;
+            this.pendingTenant = pendingTenant;
         }
     }
 
@@ -41,6 +44,8 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         void onDeleteClick(Room room);
         void onDebtClick(Room room);
         void onRemindPayClick(Room room);
+        void onApproveJoinClick(Room room, User pendingTenant);
+        void onRejectJoinClick(Room room, User pendingTenant);
     }
 
     private final List<RoomItem> items = new ArrayList<>();
@@ -140,6 +145,32 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         } else {
             holder.layoutQuickActions.setVisibility(View.GONE);
         }
+
+        // Pending approval section (hiển thị cho cả phòng TRONG và phòng DANG_THUE xin ở ghép)
+        if (item.pendingTenant != null) {
+            holder.layoutPendingApprovalOwner.setVisibility(View.VISIBLE);
+            String pendingName = item.pendingTenant.getFullName() != null ? item.pendingTenant.getFullName() : "Khách thuê";
+            String pendingPhone = item.pendingTenant.getPhone() != null ? item.pendingTenant.getPhone() : "";
+            if (isOccupied) {
+                holder.tvItemPendingTenant.setText("⏳ Xin ở ghép: " + pendingName + " - " + pendingPhone);
+                holder.btnApproveJoin.setText("✅ DUYỆT Ở GHÉP");
+            } else {
+                holder.tvItemPendingTenant.setText("⏳ Chờ duyệt: " + pendingName + " - " + pendingPhone);
+                holder.btnApproveJoin.setText("✅ DUYỆT VÀO PHÒNG");
+            }
+            holder.btnApproveJoin.setOnClickListener(v -> {
+                if (listener != null) {
+                    listener.onApproveJoinClick(room, item.pendingTenant);
+                }
+            });
+            holder.btnRejectJoin.setOnClickListener(v -> {
+                if (listener != null) {
+                    listener.onRejectJoinClick(room, item.pendingTenant);
+                }
+            });
+        } else {
+            holder.layoutPendingApprovalOwner.setVisibility(View.GONE);
+        }
     }
 
     @Override
@@ -162,6 +193,10 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         LinearLayout layoutQuickActions;
         Button btnQuickInvoice;
         Button btnQuickRemindPay;
+        LinearLayout layoutPendingApprovalOwner;
+        TextView tvItemPendingTenant;
+        Button btnApproveJoin;
+        Button btnRejectJoin;
 
         RoomViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -179,6 +214,10 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
             layoutQuickActions = itemView.findViewById(R.id.layoutQuickActions);
             btnQuickInvoice = itemView.findViewById(R.id.btnQuickInvoice);
             btnQuickRemindPay = itemView.findViewById(R.id.btnQuickRemindPay);
+            layoutPendingApprovalOwner = itemView.findViewById(R.id.layoutPendingApprovalOwner);
+            tvItemPendingTenant = itemView.findViewById(R.id.tvItemPendingTenant);
+            btnApproveJoin = itemView.findViewById(R.id.btnApproveJoin);
+            btnRejectJoin = itemView.findViewById(R.id.btnRejectJoin);
         }
     }
 }

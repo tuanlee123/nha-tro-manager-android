@@ -18,7 +18,7 @@ import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {User.class, Room.class, Contract.class, Invoice.class}, version = 2, exportSchema = false)
+@Database(entities = {User.class, Room.class, Contract.class, Invoice.class}, version = 4, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
@@ -223,6 +223,8 @@ public abstract class AppDatabase extends RoomDatabase {
                     now - 15L * dayMs,
                     now - 20L * dayMs
             );
+            invoice102Paid.setContractId(contract102Id);
+            invoice102Paid.setTenantId(tenant2Id);
             long invoice102PaidId = db.invoiceDao().insert(invoice102Paid);
             invoice102Paid.setId(invoice102PaidId);
 

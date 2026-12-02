@@ -31,6 +31,7 @@ public class RoomFormActivity extends AppCompatActivity {
     private TextInputEditText etGarbageFee;
     private TextInputEditText etBikeUnitPrice;
     private TextInputEditText etCurrentBikeCount;
+    private TextInputEditText etMaxTenants;
     private TextInputEditText etQrToken;
     private MaterialButton btnSaveRoom;
 
@@ -67,6 +68,7 @@ public class RoomFormActivity extends AppCompatActivity {
         etGarbageFee = findViewById(R.id.etGarbageFee);
         etBikeUnitPrice = findViewById(R.id.etBikeUnitPrice);
         etCurrentBikeCount = findViewById(R.id.etCurrentBikeCount);
+        etMaxTenants = findViewById(R.id.etMaxTenants);
         etQrToken = findViewById(R.id.etQrToken);
         btnSaveRoom = findViewById(R.id.btnSaveRoom);
 
@@ -96,6 +98,8 @@ public class RoomFormActivity extends AppCompatActivity {
                     etGarbageFee.setText(String.valueOf((long) existingRoom.getGarbageFee()));
                     etBikeUnitPrice.setText(String.valueOf((long) existingRoom.getBikeUnitPrice()));
                     etCurrentBikeCount.setText(String.valueOf(existingRoom.getCurrentBikeCount()));
+                    int maxT = existingRoom.getMaxTenants() > 0 ? existingRoom.getMaxTenants() : 4;
+                    etMaxTenants.setText(String.valueOf(maxT));
                     etQrToken.setText(existingRoom.getQrJoinToken());
                 });
             }
@@ -111,6 +115,7 @@ public class RoomFormActivity extends AppCompatActivity {
         String garbageFeeStr = etGarbageFee.getText() != null ? etGarbageFee.getText().toString().trim() : "";
         String bikePriceStr = etBikeUnitPrice.getText() != null ? etBikeUnitPrice.getText().toString().trim() : "";
         String bikeCountStr = etCurrentBikeCount.getText() != null ? etCurrentBikeCount.getText().toString().trim() : "";
+        String maxTenantsStr = etMaxTenants.getText() != null ? etMaxTenants.getText().toString().trim() : "";
         String tokenStr = etQrToken.getText() != null ? etQrToken.getText().toString().trim() : "";
 
         if (roomNumber.isEmpty()) {
@@ -122,6 +127,13 @@ public class RoomFormActivity extends AppCompatActivity {
         if (basePriceStr.isEmpty()) {
             etBasePrice.setError("Vui lòng nhập giá phòng");
             etBasePrice.requestFocus();
+            return;
+        }
+
+        int maxTenants = maxTenantsStr.isEmpty() ? 4 : parseIntOrDefault(maxTenantsStr, 4);
+        if (maxTenants < 1 || maxTenants > 6) {
+            etMaxTenants.setError("Số người ở tối đa phải từ 1 đến 6");
+            etMaxTenants.requestFocus();
             return;
         }
 
@@ -139,6 +151,7 @@ public class RoomFormActivity extends AppCompatActivity {
         }
 
         final String finalToken = tokenStr;
+        final int finalMaxTenants = maxTenants;
         long ownerId = sessionManager.getUserId();
 
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
@@ -168,6 +181,7 @@ public class RoomFormActivity extends AppCompatActivity {
                         finalToken
                 );
                 newRoom.setId(newRoomId);
+                newRoom.setMaxTenants(finalMaxTenants);
                 db.roomDao().insert(newRoom);
                 FirestoreSyncManager.getInstance(RoomFormActivity.this).syncRoom(newRoom);
 
@@ -188,6 +202,7 @@ public class RoomFormActivity extends AppCompatActivity {
                 existingRoom.setGarbageFee(garbageFee);
                 existingRoom.setBikeUnitPrice(bikePrice);
                 existingRoom.setCurrentBikeCount(bikeCount);
+                existingRoom.setMaxTenants(finalMaxTenants);
                 existingRoom.setQrJoinToken(finalToken);
 
                 db.roomDao().update(existingRoom);

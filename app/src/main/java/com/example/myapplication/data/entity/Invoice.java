@@ -10,6 +10,8 @@ public class Invoice {
 
     private long ownerId; // ID of the OWNER who manages this invoice
     private long roomId;
+    private long contractId;
+    private long tenantId;
     private int month;
     private int year;
     private int oldElec;
@@ -99,6 +101,22 @@ public class Invoice {
 
     public void setRoomId(long roomId) {
         this.roomId = roomId;
+    }
+
+    public long getContractId() {
+        return contractId;
+    }
+
+    public void setContractId(long contractId) {
+        this.contractId = contractId;
+    }
+
+    public long getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(long tenantId) {
+        this.tenantId = tenantId;
     }
 
     public int getMonth() {

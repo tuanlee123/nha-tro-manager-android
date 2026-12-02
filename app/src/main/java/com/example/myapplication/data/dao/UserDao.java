@@ -37,6 +37,12 @@ public interface UserDao {
     @Query("SELECT * FROM users WHERE roomId = :roomId")
     List<User> getTenantsByRoom(long roomId);
 
+    @Query("SELECT * FROM users WHERE role = 'TENANT' AND pendingRoomId = :roomId LIMIT 1")
+    User getPendingTenantByRoomId(long roomId);
+
+    @Query("SELECT * FROM users WHERE role = 'TENANT' AND pendingRoomId IS NOT NULL AND pendingRoomId > 0")
+    List<User> getPendingTenants();
+
     @Query("SELECT * FROM users WHERE role = 'TENANT' AND (roomId IS NULL OR roomId <= 0)")
     List<User> getTenantsWithoutRoom();
 

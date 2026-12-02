@@ -1,6 +1,5 @@
 package com.example.myapplication.ui.invoice;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -30,8 +29,10 @@ import java.net.URLEncoder;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class InvoiceDetailActivity extends AppCompatActivity {
 
@@ -66,7 +67,6 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private MaterialButton btnMarkAsPaid;
     private MaterialButton btnRemindTenantPay;
     private MaterialButton btnNotifyPaid;
-    private MaterialButton btnShareInvoice;
 
     private AppDatabase db;
     private SessionManager sessionManager;
@@ -75,6 +75,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private Room room;
     private User owner;
     private User tenant;
+    private String allTenantNames;
 
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final SimpleDateFormat sdfDate = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
@@ -144,7 +145,6 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         btnMarkAsPaid = findViewById(R.id.btnMarkAsPaid);
         btnRemindTenantPay = findViewById(R.id.btnRemindTenantPay);
         btnNotifyPaid = findViewById(R.id.btnNotifyPaid);
-        btnShareInvoice = findViewById(R.id.btnShareInvoice);
     }
 
     private void setupListeners() {
@@ -153,7 +153,6 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         btnMarkAsPaid.setOnClickListener(v -> confirmMarkAsPaid());
         btnRemindTenantPay.setOnClickListener(v -> handleRemindTenantPay());
         btnNotifyPaid.setOnClickListener(v -> handleNotifyPaid());
-        btnShareInvoice.setOnClickListener(v -> handleShareInvoice());
     }
 
     private void loadInvoiceData() {
@@ -187,6 +186,19 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                 if (contract != null) {
                     tenant = db.userDao().getUserById(contract.getTenantId());
                 }
+                List<User> roomTenants = db.userDao().getTenantsByRoom(room.getId());
+                StringBuilder sb = new StringBuilder();
+                if (roomTenants != null && !roomTenants.isEmpty()) {
+                    for (User rt : roomTenants) {
+                        if (!TextUtils.isEmpty(rt.getFullName())) {
+                            if (sb.length() > 0) sb.append(", ");
+                            sb.append(rt.getFullName());
+                        }
+                    }
+                } else if (tenant != null && !TextUtils.isEmpty(tenant.getFullName())) {
+                    sb.append(tenant.getFullName());
+                }
+                allTenantNames = sb.length() > 0 ? sb.toString() : null;
             }
 
             runOnUiThread(this::bindInvoiceViews);
@@ -198,7 +210,9 @@ public class InvoiceDetailActivity extends AppCompatActivity {
 
         String roomNum = room != null ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
         tvInvoiceDetailTitle.setText("Hóa Đơn Phòng " + roomNum);
-        String tenantName = tenant != null ? " - Khách: " + tenant.getFullName() : "";
+        String tenantDisplay = !TextUtils.isEmpty(allTenantNames) ? allTenantNames
+                : (tenant != null ? tenant.getFullName() : null);
+        String tenantName = !TextUtils.isEmpty(tenantDisplay) ? " - Khách: " + tenantDisplay : "";
         tvInvoiceDetailSubtitle.setText("Kỳ thanh toán: Tháng " + invoice.getMonth() + "/" + invoice.getYear() + tenantName);
 
         // Status badge
@@ -343,21 +357,30 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                         invoice.setPaidAt(now);
                         FirestoreSyncManager.getInstance(InvoiceDetailActivity.this).syncInvoice(invoice);
 
-                        // Gửi thông báo xác nhận thanh toán tới khách thuê
-                        long targetTenantId = (tenant != null) ? tenant.getId() : -1L;
-                        if (targetTenantId <= 0 && room != null) {
-                            Contract c = db.contractDao().getActiveContractByRoom(room.getId());
-                            if (c != null) targetTenantId = c.getTenantId();
-                        }
-                        if (targetTenantId <= 0 && room != null) {
+                        // Gửi thông báo xác nhận thanh toán tới TẤT CẢ khách thuê trong phòng
+                        if (room != null) {
+                            Set<Long> targetTenantIds = new HashSet<>();
                             List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
-                            if (tenants != null && !tenants.isEmpty()) targetTenantId = tenants.get(0).getId();
-                        }
-                        if (targetTenantId > 0 && room != null) {
-                            String notifTitle = "Đã xác nhận thanh toán";
-                            String notifMsg = "Chủ trọ đã xác nhận thanh toán hóa đơn T" + invoice.getMonth() + "/" + invoice.getYear() + " của Phòng " + room.getRoomNumber() + ".";
-                            FirestoreSyncManager.getInstance(InvoiceDetailActivity.this)
-                                    .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "INVOICE_PAID");
+                            if (tenants != null) {
+                                for (User t : tenants) {
+                                    if (t.getId() > 0) targetTenantIds.add(t.getId());
+                                }
+                            }
+                            Contract c = db.contractDao().getActiveContractByRoom(room.getId());
+                            if (c != null && c.getTenantId() > 0) {
+                                targetTenantIds.add(c.getTenantId());
+                            }
+                            if (tenant != null && tenant.getId() > 0) {
+                                targetTenantIds.add(tenant.getId());
+                            }
+                            if (!targetTenantIds.isEmpty()) {
+                                String notifTitle = "Đã xác nhận thanh toán";
+                                String notifMsg = "Chủ trọ đã xác nhận thanh toán hóa đơn T" + invoice.getMonth() + "/" + invoice.getYear() + " của Phòng " + room.getRoomNumber() + ".";
+                                for (Long targetTenantId : targetTenantIds) {
+                                    FirestoreSyncManager.getInstance(InvoiceDetailActivity.this)
+                                            .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "INVOICE_PAID");
+                                }
+                            }
                         }
 
                         runOnUiThread(() -> {
@@ -372,80 +395,36 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void handleShareInvoice() {
-        if (invoice == null) return;
-
-        String roomNum = room != null ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
-        String tenantName = tenant != null ? tenant.getFullName() : "Khách thuê";
-
-        String addInfo = String.format(Locale.US, "P%s T%d%d", roomNum, invoice.getMonth(), invoice.getYear());
-
-        int elecUsed = invoice.getNewElec() - invoice.getOldElec();
-        int waterUsed = invoice.getNewWater() - invoice.getOldWater();
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("📢 [HÓA ĐƠN TIỀN TRỌ - PHÒNG ").append(roomNum).append("]\n");
-        sb.append("Kỳ thanh toán: Tháng ").append(invoice.getMonth()).append("/").append(invoice.getYear()).append("\n");
-        sb.append("Người thuê: ").append(tenantName).append("\n");
-        sb.append("---------------------------------\n");
-        sb.append("1. Tiền phòng: ").append(df.format(invoice.getRoomPrice())).append(" đ\n");
-        sb.append("2. Tiền điện: ").append(invoice.getOldElec()).append(" -> ").append(invoice.getNewElec())
-                .append(" (").append(elecUsed).append(" kWh): ").append(df.format(invoice.getElecTotal())).append(" đ\n");
-        sb.append("3. Tiền nước: ").append(invoice.getOldWater()).append(" -> ").append(invoice.getNewWater())
-                .append(" (").append(waterUsed).append(" khối): ").append(df.format(invoice.getWaterTotal())).append(" đ\n");
-        sb.append("4. Phí dịch vụ (Wifi, rác): ").append(df.format(invoice.getServiceFee())).append(" đ\n");
-        sb.append("5. Tiền giữ xe (").append(invoice.getBikeCount()).append(" xe): ").append(df.format(invoice.getBikeTotal())).append(" đ\n");
-        sb.append("---------------------------------\n");
-        sb.append("👉 TỔNG TIỀN PHẢI THANH TOÁN: ").append(df.format(invoice.getTotalAmount())).append(" đ\n");
-        sb.append("Trạng thái: ").append(invoice.isPaid() ? "ĐÃ THANH TOÁN" : "CHƯA THANH TOÁN").append("\n\n");
-
-        if (!invoice.isPaid()) {
-            if (owner != null && !TextUtils.isEmpty(owner.getBankBin()) && !TextUtils.isEmpty(owner.getBankAccountNo())) {
-                sb.append("🏦 THÔNG TIN CHUYỂN KHOẢN (VIETQR):\n");
-                sb.append("- Ngân hàng: BIN ").append(owner.getBankBin()).append("\n");
-                sb.append("- Số tài khoản: ").append(owner.getBankAccountNo()).append("\n");
-                sb.append("- Tên chủ tài khoản: ").append(!TextUtils.isEmpty(owner.getBankAccountName()) ? owner.getBankAccountName() : "CHU TRO").append("\n");
-                sb.append("- Nội dung CK bắt buộc: ").append(addInfo).append("\n");
-            } else {
-                sb.append("🏦 THÔNG TIN CHUYỂN KHOẢN:\n");
-                sb.append("(Chủ trọ chưa cập nhật tài khoản ngân hàng, vui lòng liên hệ trực tiếp chủ trọ)\n");
-            }
-        }
-
-        Intent shareIntent = new Intent(Intent.ACTION_SEND);
-        shareIntent.setType("text/plain");
-        shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Hóa đơn phòng " + roomNum + " Tháng " + invoice.getMonth() + "/" + invoice.getYear());
-        shareIntent.putExtra(Intent.EXTRA_TEXT, sb.toString());
-
-        startActivity(Intent.createChooser(shareIntent, "Chia sẻ hóa đơn qua..."));
-    }
-
     private void handleRemindTenantPay() {
         if (invoice == null || room == null) return;
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            long targetTenantId = (tenant != null) ? tenant.getId() : -1L;
-            if (targetTenantId <= 0) {
-                Contract c = db.contractDao().getActiveContractByRoom(room.getId());
-                if (c != null) targetTenantId = c.getTenantId();
-            }
-            if (targetTenantId <= 0) {
-                List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
-                if (tenants != null && !tenants.isEmpty()) {
-                    targetTenantId = tenants.get(0).getId();
+            Set<Long> targetTenantIds = new HashSet<>();
+            List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
+            if (tenants != null) {
+                for (User t : tenants) {
+                    if (t.getId() > 0) targetTenantIds.add(t.getId());
                 }
             }
+            Contract c = db.contractDao().getActiveContractByRoom(room.getId());
+            if (c != null && c.getTenantId() > 0) {
+                targetTenantIds.add(c.getTenantId());
+            }
+            if (tenant != null && tenant.getId() > 0) {
+                targetTenantIds.add(tenant.getId());
+            }
 
-            final long finalTenantId = targetTenantId;
             runOnUiThread(() -> {
-                if (finalTenantId <= 0) {
+                if (targetTenantIds.isEmpty()) {
                     Toast.makeText(this, "Phòng này hiện chưa có thông tin khách thuê để gửi thông báo!", Toast.LENGTH_SHORT).show();
                     return;
                 }
 
                 String notifTitle = "Nhắc nhở thanh toán tiền phòng";
                 String notifMsg = "Hóa đơn T" + invoice.getMonth() + "/" + invoice.getYear() + " của Phòng " + room.getRoomNumber() + " trị giá " + df.format(invoice.getTotalAmount()) + " đ chưa được thanh toán. Vui lòng kiểm tra và thanh toán sớm.";
-                FirestoreSyncManager.getInstance(InvoiceDetailActivity.this)
-                        .sendNotificationToTenant(finalTenantId, room.getId(), notifTitle, notifMsg, "NEW_INVOICE");
+                for (Long targetTenantId : targetTenantIds) {
+                    FirestoreSyncManager.getInstance(InvoiceDetailActivity.this)
+                            .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "NEW_INVOICE");
+                }
 
                 Toast.makeText(InvoiceDetailActivity.this, "Đã gửi thông báo nhắc đóng tiền tới khách thuê!", Toast.LENGTH_SHORT).show();
             });

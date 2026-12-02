@@ -4,6 +4,7 @@ import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
@@ -34,8 +35,11 @@ import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.Set;
 
 public class RoomDetailContractActivity extends AppCompatActivity {
 
@@ -82,6 +86,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
     private Room room;
     private Contract activeContract;
     private User currentTenant;
+    private List<User> roomTenants;
     private Invoice latestInvoice;
 
     private final DecimalFormat df = new DecimalFormat("#,###");
@@ -204,6 +209,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
             if (activeContract != null) {
                 currentTenant = db.userDao().getUserById(activeContract.getTenantId());
             }
+            roomTenants = db.userDao().getTenantsByRoom(roomId);
 
             latestInvoice = db.invoiceDao().getLatestInvoiceByRoom(roomId);
 
@@ -239,7 +245,31 @@ public class RoomDetailContractActivity extends AppCompatActivity {
 
         // Bind Occupied Data
         if (isOccupied) {
-            if (currentTenant != null) {
+            int maxTenants = room.getMaxTenants() > 0 ? room.getMaxTenants() : 4;
+            if (roomTenants != null && !roomTenants.isEmpty()) {
+                StringBuilder names = new StringBuilder();
+                StringBuilder phones = new StringBuilder();
+                StringBuilder idCards = new StringBuilder();
+                for (User rt : roomTenants) {
+                    if (!TextUtils.isEmpty(rt.getFullName())) {
+                        if (names.length() > 0) names.append(", ");
+                        names.append(rt.getFullName());
+                    }
+                    if (!TextUtils.isEmpty(rt.getPhone())) {
+                        if (phones.length() > 0) phones.append(", ");
+                        phones.append(rt.getPhone());
+                    }
+                    if (!TextUtils.isEmpty(rt.getIdCard())) {
+                        if (idCards.length() > 0) idCards.append(", ");
+                        idCards.append(rt.getIdCard());
+                    }
+                }
+                String displayName = (names.length() > 0 ? names.toString() : "Khách thuê")
+                        + " (" + roomTenants.size() + "/" + maxTenants + " người)";
+                tvDetailTenantName.setText(displayName);
+                tvDetailTenantPhone.setText(phones.length() > 0 ? phones.toString() : "—");
+                tvDetailTenantIdCard.setText(idCards.length() > 0 ? idCards.toString() : "—");
+            } else if (currentTenant != null) {
                 tvDetailTenantName.setText(currentTenant.getFullName() != null ? currentTenant.getFullName() : "—");
                 tvDetailTenantPhone.setText(currentTenant.getPhone() != null ? currentTenant.getPhone() : "—");
                 tvDetailTenantIdCard.setText(currentTenant.getIdCard() != null ? currentTenant.getIdCard() : "—");
@@ -537,8 +567,18 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                             FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncContract(activeContract);
                         }
 
-                        // Remove roomId from current tenant
-                        if (currentTenant != null) {
+                        // Remove roomId from ALL tenants in this room
+                        Set<Long> unassignedIds = new HashSet<>();
+                        List<User> tenantsInRoom = db.userDao().getTenantsByRoom(room.getId());
+                        if (tenantsInRoom != null) {
+                            for (User t : tenantsInRoom) {
+                                t.setRoomId(null);
+                                db.userDao().update(t);
+                                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(t);
+                                unassignedIds.add(t.getId());
+                            }
+                        }
+                        if (currentTenant != null && !unassignedIds.contains(currentTenant.getId())) {
                             currentTenant.setRoomId(null);
                             db.userDao().update(currentTenant);
                             FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(currentTenant);
@@ -565,35 +605,38 @@ public class RoomDetailContractActivity extends AppCompatActivity {
     private void handleRemindContractRenew() {
         if (room == null) return;
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            long targetTenantId = -1L;
-            if (activeContract != null && activeContract.getTenantId() > 0) {
-                targetTenantId = activeContract.getTenantId();
-            } else if (currentTenant != null && currentTenant.getId() > 0) {
-                targetTenantId = currentTenant.getId();
-            } else {
-                java.util.List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
-                if (tenants != null && !tenants.isEmpty()) {
-                    targetTenantId = tenants.get(0).getId();
+            Set<Long> targetTenantIds = new HashSet<>();
+            List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
+            if (tenants != null) {
+                for (User t : tenants) {
+                    if (t.getId() > 0) targetTenantIds.add(t.getId());
                 }
             }
+            if (activeContract != null && activeContract.getTenantId() > 0) {
+                targetTenantIds.add(activeContract.getTenantId());
+            }
+            if (currentTenant != null && currentTenant.getId() > 0) {
+                targetTenantIds.add(currentTenant.getId());
+            }
 
-            if (targetTenantId <= 0) {
+            if (targetTenantIds.isEmpty()) {
                 runOnUiThread(() -> Toast.makeText(this, "Không tìm thấy khách thuê để gửi thông báo!", Toast.LENGTH_SHORT).show());
                 return;
             }
 
-            final long finalTenantId = targetTenantId;
             String expDateStr = (activeContract != null) ? sdf.format(new Date(activeContract.getEndDate())) : "sắp tới";
             String title = "Thông báo hợp đồng thuê phòng";
             String message = "Hợp đồng Phòng " + room.getRoomNumber() + " sắp đến hạn vào ngày " + expDateStr + ". Vui lòng liên hệ chủ trọ để gia hạn.";
 
-            FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).sendNotificationToTenant(
-                    finalTenantId,
-                    room.getId(),
-                    title,
-                    message,
-                    "CONTRACT_REMINDER"
-            );
+            for (Long targetTenantId : targetTenantIds) {
+                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).sendNotificationToTenant(
+                        targetTenantId,
+                        room.getId(),
+                        title,
+                        message,
+                        "CONTRACT_REMINDER"
+                );
+            }
 
             runOnUiThread(() -> Toast.makeText(this, "Đã gửi thông báo nhắc gia hạn hợp đồng tới khách thuê!", Toast.LENGTH_SHORT).show());
         });

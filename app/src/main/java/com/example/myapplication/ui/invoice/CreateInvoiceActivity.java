@@ -3,6 +3,7 @@ package com.example.myapplication.ui.invoice;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -24,7 +25,9 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.DecimalFormat;
 import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class CreateInvoiceActivity extends AppCompatActivity {
 
@@ -66,6 +69,7 @@ public class CreateInvoiceActivity extends AppCompatActivity {
     private long roomId = -1L;
     private Room room;
     private User tenant;
+    private String allTenantNames;
     private Invoice latestInvoice;
 
     private final DecimalFormat df = new DecimalFormat("#,###");
@@ -171,6 +175,20 @@ public class CreateInvoiceActivity extends AppCompatActivity {
                 tenant = db.userDao().getUserById(contract.getTenantId());
             }
 
+            List<User> roomTenants = db.userDao().getTenantsByRoom(roomId);
+            StringBuilder namesBuilder = new StringBuilder();
+            if (roomTenants != null && !roomTenants.isEmpty()) {
+                for (User rt : roomTenants) {
+                    if (!TextUtils.isEmpty(rt.getFullName())) {
+                        if (namesBuilder.length() > 0) namesBuilder.append(", ");
+                        namesBuilder.append(rt.getFullName());
+                    }
+                }
+            } else if (tenant != null && !TextUtils.isEmpty(tenant.getFullName())) {
+                namesBuilder.append(tenant.getFullName());
+            }
+            allTenantNames = namesBuilder.length() > 0 ? namesBuilder.toString() : null;
+
             runOnUiThread(() -> {
                 bindRoomInfo();
                 setupInitialIndices();
@@ -181,7 +199,8 @@ public class CreateInvoiceActivity extends AppCompatActivity {
 
     private void bindRoomInfo() {
         tvCreateInvoiceTitle.setText("Chốt Điện Nước & Xuất Hóa Đơn");
-        String tenantName = tenant != null ? tenant.getFullName() : "Chưa có người ở";
+        String tenantName = !TextUtils.isEmpty(allTenantNames) ? allTenantNames
+                : (tenant != null ? tenant.getFullName() : "Chưa có người ở");
         tvCreateInvoiceSubtitle.setText("Phòng " + room.getRoomNumber() + " - Khách: " + tenantName);
 
         tvPriceBase.setText(df.format(room.getBasePrice()) + " đ");
@@ -349,6 +368,8 @@ public class CreateInvoiceActivity extends AppCompatActivity {
                 return;
             }
 
+            Contract activeContract = db.contractDao().getActiveContractByRoom(room.getId());
+
             long newInvoiceId = System.currentTimeMillis();
             Invoice invoice = new Invoice(
                     room.getOwnerId(),
@@ -371,25 +392,33 @@ public class CreateInvoiceActivity extends AppCompatActivity {
                     System.currentTimeMillis()
             );
             invoice.setId(newInvoiceId);
+            invoice.setContractId(activeContract != null ? activeContract.getId() : 0L);
+            invoice.setTenantId(activeContract != null ? activeContract.getTenantId() : 0L);
 
             long invoiceId = db.invoiceDao().insert(invoice);
             FirestoreSyncManager.getInstance(CreateInvoiceActivity.this).syncInvoice(invoice);
 
-            // Gửi thông báo real-time tới khách thuê nếu phòng đang có người ở
-            Contract activeContract = db.contractDao().getActiveContractByRoom(room.getId());
-            long targetTenantId = (activeContract != null) ? activeContract.getTenantId() : -1L;
-            if (targetTenantId <= 0) {
-                List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
-                if (tenants != null && !tenants.isEmpty()) {
-                    targetTenantId = tenants.get(0).getId();
+            // Gửi thông báo real-time tới TẤT CẢ khách thuê đang ở trong phòng
+            Set<Long> targetTenantIds = new HashSet<>();
+            List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
+            if (tenants != null) {
+                for (User t : tenants) {
+                    if (t.getId() > 0) {
+                        targetTenantIds.add(t.getId());
+                    }
                 }
             }
+            if (activeContract != null && activeContract.getTenantId() > 0) {
+                targetTenantIds.add(activeContract.getTenantId());
+            }
 
-            if (targetTenantId > 0) {
+            if (!targetTenantIds.isEmpty()) {
                 String notifTitle = "Hóa đơn tiền phòng T" + month + "/" + year;
                 String notifMsg = "Phòng " + room.getRoomNumber() + " có hóa đơn mới tổng cộng " + df.format(totalAmount) + " đ. Bấm để xem mã VietQR thanh toán.";
-                FirestoreSyncManager.getInstance(CreateInvoiceActivity.this)
-                        .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "NEW_INVOICE");
+                for (Long targetTenantId : targetTenantIds) {
+                    FirestoreSyncManager.getInstance(CreateInvoiceActivity.this)
+                            .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "NEW_INVOICE");
+                }
             }
 
             runOnUiThread(() -> {
