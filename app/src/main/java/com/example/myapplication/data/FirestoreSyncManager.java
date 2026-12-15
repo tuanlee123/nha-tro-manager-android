@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -352,6 +353,50 @@ public class FirestoreSyncManager {
 
     // --- REALTIME NOTIFICATIONS ---
 
+    public void syncNotification(AppNotification notif) {
+        if (notif == null) return;
+        if (notif.getId() <= 0) {
+            long now = System.currentTimeMillis();
+            long notifId = lastNotifId.updateAndGet(prev -> now > prev ? now : prev + 1);
+            notif.setId(notifId);
+        }
+        if (notif.getCreatedAt() <= 0) {
+            notif.setCreatedAt(System.currentTimeMillis());
+        }
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            if (notif.getTargetUserId() <= 0) {
+                User firstOwner = db.userDao().getFirstOwner();
+                if (firstOwner != null && firstOwner.getId() > 0) {
+                    notif.setTargetUserId(firstOwner.getId());
+                }
+            }
+            db.notificationDao().insertOrUpdate(notif);
+            notifyDataChanged();
+        });
+
+        java.util.Map<String, Object> notifData = new java.util.HashMap<>();
+        notifData.put("id", notif.getId());
+        notifData.put("targetUserId", notif.getTargetUserId());
+        notifData.put("userId", notif.getTargetUserId());
+        notifData.put("receiverId", notif.getTargetUserId());
+        notifData.put("roomId", notif.getRoomId());
+        notifData.put("invoiceId", notif.getInvoiceId());
+        notifData.put("title", notif.getTitle() != null ? notif.getTitle() : "");
+        notifData.put("message", notif.getMessage() != null ? notif.getMessage() : "");
+        notifData.put("type", notif.getType() != null ? notif.getType() : "");
+        notifData.put("isRead", notif.isRead());
+        notifData.put("read", notif.isRead());
+        notifData.put("createdAt", notif.getCreatedAt());
+        notifData.put("timestamp", notif.getCreatedAt());
+
+        firestore.collection(COLLECTION_NOTIFICATIONS)
+                .document(String.valueOf(notif.getId()))
+                .set(notifData, SetOptions.merge())
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Synced notification " + notif.getId() + " to cloud"))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to sync notification to cloud", e));
+    }
+
     public void sendNotificationToTenant(long targetUserId, long roomId, String title, String message, String type) {
         if (targetUserId <= 0) return;
         long now = System.currentTimeMillis();
@@ -366,48 +411,127 @@ public class FirestoreSyncManager {
                 now,
                 false
         );
-        firestore.collection(COLLECTION_NOTIFICATIONS)
-                .document(String.valueOf(notifId))
-                .set(notification)
-                .addOnSuccessListener(aVoid -> Log.d(TAG, "Sent notification to user " + targetUserId + ": " + title))
-                .addOnFailureListener(e -> Log.e(TAG, "Failed to send notification to user", e));
+        syncNotification(notification);
     }
 
     public void sendNotification(long targetUserId, long roomId, String title, String message, String type) {
         sendNotificationToTenant(targetUserId, roomId, title, message, type);
     }
 
+    public synchronized void listenNotificationsForUser(long currentUserId, Context context) {
+        startListeningNotifications(currentUserId, context);
+    }
+
+    public synchronized void listenNotificationsForUser(long currentUserId) {
+        startListeningNotifications(currentUserId, null);
+    }
+
     public synchronized void startListeningNotifications(long currentUserId, Context context) {
-        if (currentUserId <= 0 || context == null) return;
+        if (currentUserId <= 0) return;
         if (notificationsListener != null) {
             notificationsListener.remove();
             notificationsListener = null;
         }
 
-        Context appContext = context.getApplicationContext();
-        createNotificationChannel(appContext);
+        Context appContext = (context != null) ? context.getApplicationContext() : null;
+        if (appContext != null) {
+            createNotificationChannel(appContext);
+        }
 
         notificationsListener = firestore.collection(COLLECTION_NOTIFICATIONS)
-                .whereEqualTo("targetUserId", currentUserId)
-                .whereEqualTo("isRead", false)
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null) {
                         Log.e(TAG, "Notifications listener error", error);
                         return;
                     }
                     if (snapshots != null) {
-                        for (DocumentChange dc : snapshots.getDocumentChanges()) {
-                            if (dc.getType() == DocumentChange.Type.ADDED) {
-                                AppNotification notif = dc.getDocument().toObject(AppNotification.class);
-                                if (notif != null && !notif.isRead()) {
-                                    showSystemNotification(appContext, notif);
-                                    dc.getDocument().getReference().update("isRead", true);
+                        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                            boolean hasChanges = false;
+                            for (DocumentChange dc : snapshots.getDocumentChanges()) {
+                                AppNotification notif = parseNotificationSnapshot(dc.getDocument());
+                                if (notif != null) {
+                                    long targetId = notif.getTargetUserId();
+                                    if (targetId == currentUserId || targetId == 0) {
+                                        if (targetId == 0) {
+                                            notif.setTargetUserId(currentUserId);
+                                        }
+                                        final boolean isNewUnread = (dc.getType() == DocumentChange.Type.ADDED || dc.getType() == DocumentChange.Type.MODIFIED) && !notif.isRead();
+                                        db.notificationDao().insertOrUpdate(notif);
+                                        hasChanges = true;
+
+                                        if (isNewUnread && appContext != null) {
+                                            mainHandler.post(() -> showSystemNotification(appContext, notif));
+                                        }
+                                    }
                                 }
                             }
-                        }
+                            if (hasChanges) {
+                                notifyDataChanged();
+                            }
+                        });
                     }
                 });
         Log.d(TAG, "Notifications listener started for user " + currentUserId);
+    }
+
+    private AppNotification parseNotificationSnapshot(DocumentSnapshot doc) {
+        if (doc == null || !doc.exists()) return null;
+        try {
+            AppNotification notif = doc.toObject(AppNotification.class);
+            if (notif == null) {
+                notif = new AppNotification();
+            }
+
+            if (notif.getId() == 0) {
+                try {
+                    notif.setId(Long.parseLong(doc.getId()));
+                } catch (Exception ignored) {}
+            }
+
+            if (notif.getTargetUserId() == 0) {
+                Long uid = doc.getLong("targetUserId");
+                if (uid == null) uid = doc.getLong("userId");
+                if (uid == null) uid = doc.getLong("receiverId");
+                if (uid != null) notif.setTargetUserId(uid);
+            }
+
+            if (notif.getRoomId() == 0) {
+                Long rid = doc.getLong("roomId");
+                if (rid != null) notif.setRoomId(rid);
+            }
+
+            if (notif.getInvoiceId() == 0) {
+                Long invId = doc.getLong("invoiceId");
+                if (invId != null) notif.setInvoiceId(invId);
+            }
+
+            if (TextUtils.isEmpty(notif.getTitle())) {
+                notif.setTitle(doc.getString("title"));
+            }
+
+            if (TextUtils.isEmpty(notif.getMessage())) {
+                notif.setMessage(doc.getString("message"));
+            }
+
+            if (TextUtils.isEmpty(notif.getType())) {
+                notif.setType(doc.getString("type"));
+            }
+
+            if (notif.getCreatedAt() == 0) {
+                Long ca = doc.getLong("createdAt");
+                if (ca == null) ca = doc.getLong("timestamp");
+                if (ca != null) notif.setCreatedAt(ca);
+            }
+
+            Boolean read = doc.getBoolean("isRead");
+            if (read == null) read = doc.getBoolean("read");
+            if (read != null) notif.setRead(read);
+
+            return notif;
+        } catch (Exception e) {
+            Log.e(TAG, "Error parsing notification snapshot", e);
+            return null;
+        }
     }
 
     public synchronized void stopListeningNotifications() {
@@ -527,8 +651,10 @@ public class FirestoreSyncManager {
                 .whereEqualTo("ownerId", ownerId).get();
         Task<QuerySnapshot> taskInvoices = firestore.collection(COLLECTION_INVOICES)
                 .whereEqualTo("ownerId", ownerId).get();
+        Task<QuerySnapshot> taskNotifs = firestore.collection(COLLECTION_NOTIFICATIONS)
+                .whereEqualTo("targetUserId", ownerId).get();
 
-        Tasks.whenAllComplete(taskUsers, taskRooms, taskContracts, taskInvoices)
+        Tasks.whenAllComplete(taskUsers, taskRooms, taskContracts, taskInvoices, taskNotifs)
                 .addOnCompleteListener(allTask -> {
                     AppDatabase.getDatabaseWriteExecutor().execute(() -> {
                         try {
@@ -557,6 +683,12 @@ public class FirestoreSyncManager {
                                 for (DocumentSnapshot doc : taskInvoices.getResult().getDocuments()) {
                                     Invoice inv = parseInvoiceSnapshot(doc);
                                     if (inv != null) db.invoiceDao().insert(inv);
+                                }
+                            }
+                            if (taskNotifs.isSuccessful() && taskNotifs.getResult() != null) {
+                                for (DocumentSnapshot doc : taskNotifs.getResult().getDocuments()) {
+                                    AppNotification notif = parseNotificationSnapshot(doc);
+                                    if (notif != null) db.notificationDao().insertOrUpdate(notif);
                                 }
                             }
                         } catch (Exception e) {

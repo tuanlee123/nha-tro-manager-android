@@ -18,6 +18,7 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.example.myapplication.R;
 import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
+import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
@@ -483,8 +484,8 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                         + " đ qua VietQR chưa? Hệ thống sẽ gửi thông báo để chủ trọ kiểm tra và xác nhận.")
                 .setPositiveButton("Gửi thông báo", (dialog, which) -> {
                     AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                        long targetOwnerId = (invoice.getOwnerId() > 0) ? invoice.getOwnerId()
-                                : ((room != null && room.getOwnerId() > 0) ? room.getOwnerId()
+                        long targetOwnerId = (room != null && room.getOwnerId() > 0) ? room.getOwnerId()
+                                : ((invoice.getOwnerId() > 0) ? invoice.getOwnerId()
                                 : (owner != null ? owner.getId() : -1L));
 
                         if (targetOwnerId <= 0) {
@@ -510,18 +511,26 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                         }
 
                         String roomNum = (room != null) ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
-                        String title = "Khách báo đã đóng tiền Phòng " + roomNum;
-                        String message = "Khách thuê " + tenantName + " báo đã chuyển khoản hóa đơn T"
-                                + invoice.getMonth() + "/" + invoice.getYear() + " ("
-                                + df.format(invoice.getTotalAmount()) + " đ). Vui lòng kiểm tra tài khoản và xác nhận!";
+                        String formattedAmount = df.format(invoice.getTotalAmount()) + " đ";
+                        String title = "Khách báo đã thanh toán - Phòng " + roomNum;
+                        String message = tenantName + " báo đã chuyển khoản thanh toán hóa đơn tháng "
+                                + invoice.getMonth() + "/" + invoice.getYear() + " (" + formattedAmount + ").";
 
-                        FirestoreSyncManager.getInstance(InvoiceDetailActivity.this).sendNotification(
+                        long now = System.currentTimeMillis();
+                        long notifId = now;
+                        AppNotification notif = new AppNotification(
+                                notifId,
                                 targetOwnerId,
                                 (room != null ? room.getId() : invoice.getRoomId()),
+                                invoice.getId(),
                                 title,
                                 message,
-                                "TENANT_REPORT_PAID"
+                                "TENANT_REPORT_PAID",
+                                now,
+                                false
                         );
+                        db.notificationDao().insertOrUpdate(notif);
+                        FirestoreSyncManager.getInstance(InvoiceDetailActivity.this).syncNotification(notif);
 
                         runOnUiThread(() -> {
                             btnNotifyPaid.setText("ĐÃ GỬI BÁO THANH TOÁN (CHỜ CHỦ XÁC NHẬN)");

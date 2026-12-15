@@ -23,6 +23,9 @@ public interface NotificationDao {
     void insert(AppNotification notification);
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertOrUpdate(AppNotification notification);
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertAll(List<AppNotification> notifications);
 
     @Update

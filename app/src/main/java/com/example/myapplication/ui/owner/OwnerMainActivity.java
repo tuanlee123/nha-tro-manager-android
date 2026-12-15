@@ -153,7 +153,10 @@ public class OwnerMainActivity extends AppCompatActivity
     private boolean vietQrFormPopulated = false;
 
     private final DecimalFormat df = new DecimalFormat("#,###");
-    private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = this::loadOwnerAndRoomData;
+    private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = () -> {
+        loadOwnerAndRoomData();
+        loadNotificationsData();
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -216,6 +219,7 @@ public class OwnerMainActivity extends AppCompatActivity
     protected void onResume() {
         super.onResume();
         loadOwnerAndRoomData();
+        loadNotificationsData();
     }
 
     private void initViews() {
@@ -543,11 +547,18 @@ public class OwnerMainActivity extends AppCompatActivity
 
     private void loadNotificationsData() {
         long ownerId = sessionManager.getUserId();
+        if (ownerId <= 0) {
+            User firstOwner = db.userDao().getFirstOwner();
+            if (firstOwner != null) {
+                ownerId = firstOwner.getId();
+            }
+        }
         if (ownerId <= 0) return;
 
+        final long currentOwnerId = ownerId;
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            List<AppNotification> notifs = db.notificationDao().getNotificationsByUser(ownerId);
-            int unreadCount = db.notificationDao().getUnreadCountByUser(ownerId);
+            List<AppNotification> notifs = db.notificationDao().getNotificationsByUser(currentOwnerId);
+            int unreadCount = db.notificationDao().getUnreadCountByUser(currentOwnerId);
 
             runOnUiThread(() -> {
                 allNotifications.clear();
@@ -573,13 +584,16 @@ public class OwnerMainActivity extends AppCompatActivity
 
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
             notification.setRead(true);
-            db.notificationDao().update(notification);
+            db.notificationDao().insertOrUpdate(notification);
 
             // Sync with Firestore
+            java.util.Map<String, Object> updates = new java.util.HashMap<>();
+            updates.put("isRead", true);
+            updates.put("read", true);
             com.google.firebase.firestore.FirebaseFirestore.getInstance()
                     .collection("notifications")
                     .document(String.valueOf(notification.getId()))
-                    .update("isRead", true);
+                    .update(updates);
 
             runOnUiThread(() -> {
                 loadNotificationsData();

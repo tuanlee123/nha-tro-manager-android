@@ -12,7 +12,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
+import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
@@ -129,11 +131,13 @@ public class JoinRoomActivity extends AppCompatActivity {
             if (user != null) {
                 user.setRoomId(room.getId());
                 db.userDao().update(user);
+                FirestoreSyncManager.getInstance(JoinRoomActivity.this).syncUser(user);
             }
 
             // Update room status
             room.setStatus("DANG_THUE");
             db.roomDao().update(room);
+            FirestoreSyncManager.getInstance(JoinRoomActivity.this).syncRoom(room);
 
             // Check / create active contract
             Contract activeContract = db.contractDao().getActiveContractByRoom(room.getId());
@@ -149,6 +153,39 @@ public class JoinRoomActivity extends AppCompatActivity {
                         true
                 );
                 db.contractDao().insert(newContract);
+                FirestoreSyncManager.getInstance(JoinRoomActivity.this).syncContract(newContract);
+            } else {
+                FirestoreSyncManager.getInstance(JoinRoomActivity.this).syncContract(activeContract);
+            }
+
+            // Send notification to owner
+            long ownerId = (room != null && room.getOwnerId() > 0) ? room.getOwnerId() : -1L;
+            if (ownerId <= 0) {
+                User firstOwner = db.userDao().getFirstOwner();
+                if (firstOwner != null) {
+                    ownerId = firstOwner.getId();
+                }
+            }
+
+            if (ownerId > 0) {
+                String tenantName = sessionManager.getFullName();
+                if (TextUtils.isEmpty(tenantName) && user != null && !TextUtils.isEmpty(user.getFullName())) {
+                    tenantName = user.getFullName();
+                }
+                if (TextUtils.isEmpty(tenantName)) tenantName = "Khách thuê";
+                long now = System.currentTimeMillis();
+                AppNotification notif = new AppNotification(
+                        now,
+                        ownerId,
+                        room.getId(),
+                        "Khách vào phòng - Phòng " + room.getRoomNumber(),
+                        tenantName + " đã quét mã QR và vào phòng " + room.getRoomNumber() + ".",
+                        "TENANT_JOIN_ROOM",
+                        now,
+                        false
+                );
+                db.notificationDao().insertOrUpdate(notif);
+                FirestoreSyncManager.getInstance(JoinRoomActivity.this).syncNotification(notif);
             }
 
             // Update session

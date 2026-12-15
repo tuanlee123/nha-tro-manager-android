@@ -9,6 +9,7 @@ public class AppNotification {
     private long id;
     private long targetUserId;
     private long roomId;
+    private long invoiceId;
     private String title;
     private String message;
     private String type; // "NEW_INVOICE", "INVOICE_PAID", "CONTRACT_REMINDER"
@@ -22,6 +23,18 @@ public class AppNotification {
         this.id = id;
         this.targetUserId = targetUserId;
         this.roomId = roomId;
+        this.title = title;
+        this.message = message;
+        this.type = type;
+        this.createdAt = createdAt;
+        this.isRead = isRead;
+    }
+
+    public AppNotification(long id, long targetUserId, long roomId, long invoiceId, String title, String message, String type, long createdAt, boolean isRead) {
+        this.id = id;
+        this.targetUserId = targetUserId;
+        this.roomId = roomId;
+        this.invoiceId = invoiceId;
         this.title = title;
         this.message = message;
         this.type = type;
@@ -51,6 +64,14 @@ public class AppNotification {
 
     public void setRoomId(long roomId) {
         this.roomId = roomId;
+    }
+
+    public long getInvoiceId() {
+        return invoiceId;
+    }
+
+    public void setInvoiceId(long invoiceId) {
+        this.invoiceId = invoiceId;
     }
 
     public String getTitle() {

@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.myapplication.R;
 import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
+import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
@@ -596,13 +597,19 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 String message = isOccupied
                         ? "Khách " + tenantName + " (" + tenantPhone + ") xin ở ghép Phòng " + room.getRoomNumber() + ". Vui lòng mở app để duyệt!"
                         : "Khách thuê " + tenantName + " (" + tenantPhone + ") vừa quét mã xin vào Phòng " + room.getRoomNumber() + ". Vui lòng mở app để duyệt!";
-                FirestoreSyncManager.getInstance(TenantMainActivity.this).sendNotification(
+                long now = System.currentTimeMillis();
+                AppNotification notif = new AppNotification(
+                        now,
                         targetOwnerId,
                         room.getId(),
                         title,
                         message,
-                        "JOIN_REQUEST"
+                        "JOIN_REQUEST",
+                        now,
+                        false
                 );
+                db.notificationDao().insertOrUpdate(notif);
+                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncNotification(notif);
             }
 
             runOnUiThread(() -> {
@@ -675,6 +682,35 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         }
 
                         sessionManager.updateRoomId(null);
+
+                        long ownerId = (currentRoom != null && currentRoom.getOwnerId() > 0) ? currentRoom.getOwnerId() : -1L;
+                        if (ownerId <= 0) {
+                            User firstOwner = db.userDao().getFirstOwner();
+                            if (firstOwner != null) {
+                                ownerId = firstOwner.getId();
+                            }
+                        }
+
+                        if (ownerId > 0) {
+                            String tenantName = sessionManager.getFullName();
+                            if (TextUtils.isEmpty(tenantName) && user != null && !TextUtils.isEmpty(user.getFullName())) {
+                                tenantName = user.getFullName();
+                            }
+                            if (TextUtils.isEmpty(tenantName)) tenantName = "Khách thuê";
+                            long now = System.currentTimeMillis();
+                            AppNotification notif = new AppNotification(
+                                    now,
+                                    ownerId,
+                                    currentRoom.getId(),
+                                    "Khách rời phòng - Phòng " + currentRoom.getRoomNumber(),
+                                    tenantName + " đã rời khỏi phòng " + currentRoom.getRoomNumber() + ".",
+                                    "TENANT_LEAVE_ROOM",
+                                    now,
+                                    false
+                            );
+                            db.notificationDao().insertOrUpdate(notif);
+                            FirestoreSyncManager.getInstance(TenantMainActivity.this).syncNotification(notif);
+                        }
 
                         runOnUiThread(() -> {
                             Toast.makeText(this, "Đã rời phòng thành công!", Toast.LENGTH_SHORT).show();

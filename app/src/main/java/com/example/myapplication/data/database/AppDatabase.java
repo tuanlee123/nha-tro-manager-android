@@ -23,7 +23,7 @@ import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {User.class, Room.class, Contract.class, Invoice.class, AppNotification.class}, version = 7, exportSchema = false)
+@Database(entities = {User.class, Room.class, Contract.class, Invoice.class, AppNotification.class}, version = 8, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
@@ -33,6 +33,13 @@ public abstract class AppDatabase extends RoomDatabase {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase database) {
             database.execSQL("ALTER TABLE invoices ADD COLUMN roomNumber TEXT");
+        }
+    };
+
+    private static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE notifications ADD COLUMN invoiceId INTEGER NOT NULL DEFAULT 0");
         }
     };
 
@@ -55,7 +62,7 @@ public abstract class AppDatabase extends RoomDatabase {
                                     AppDatabase.class,
                                     "motel_manager.db"
                             )
-                            .addMigrations(MIGRATION_5_6)
+                            .addMigrations(MIGRATION_5_6, MIGRATION_7_8)
                             .fallbackToDestructiveMigration()
                             .build();
                 }

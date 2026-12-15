@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -22,7 +23,9 @@ import androidx.core.content.ContextCompat;
 
 import com.bumptech.glide.Glide;
 import com.example.myapplication.R;
+import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
+import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
@@ -358,11 +361,42 @@ public class TenantDashboardActivity extends AppCompatActivity {
                         if (user != null) {
                             user.setRoomId(null);
                             db.userDao().update(user);
+                            FirestoreSyncManager.getInstance(TenantDashboardActivity.this).syncUser(user);
                         }
 
                         if (currentRoom != null) {
                             currentRoom.setStatus("TRONG");
                             db.roomDao().update(currentRoom);
+                            FirestoreSyncManager.getInstance(TenantDashboardActivity.this).syncRoom(currentRoom);
+
+                            long ownerId = (currentRoom != null && currentRoom.getOwnerId() > 0) ? currentRoom.getOwnerId() : -1L;
+                            if (ownerId <= 0) {
+                                User firstOwner = db.userDao().getFirstOwner();
+                                if (firstOwner != null) {
+                                    ownerId = firstOwner.getId();
+                                }
+                            }
+
+                            if (ownerId > 0) {
+                                String tenantName = sessionManager.getFullName();
+                                if (TextUtils.isEmpty(tenantName) && user != null && !TextUtils.isEmpty(user.getFullName())) {
+                                    tenantName = user.getFullName();
+                                }
+                                if (TextUtils.isEmpty(tenantName)) tenantName = "Khách thuê";
+                                long now = System.currentTimeMillis();
+                                AppNotification notif = new AppNotification(
+                                        now,
+                                        ownerId,
+                                        currentRoom.getId(),
+                                        "Khách rời phòng - Phòng " + currentRoom.getRoomNumber(),
+                                        tenantName + " đã rời khỏi phòng " + currentRoom.getRoomNumber() + ".",
+                                        "TENANT_LEAVE_ROOM",
+                                        now,
+                                        false
+                                );
+                                db.notificationDao().insertOrUpdate(notif);
+                                FirestoreSyncManager.getInstance(TenantDashboardActivity.this).syncNotification(notif);
+                            }
                         }
 
                         sessionManager.updateRoomId(-1L);
