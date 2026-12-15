@@ -22,6 +22,7 @@ import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
+import com.example.myapplication.utils.OwnerBottomNavHelper;
 import com.example.myapplication.utils.SessionManager;
 import com.google.android.material.button.MaterialButton;
 
@@ -41,6 +42,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private ImageButton btnBackInvoiceDetail;
     private TextView tvInvoiceDetailTitle;
     private TextView tvInvoiceDetailSubtitle;
+    private TextView tvInvoiceBillingPeriod;
     private TextView tvInvoiceDetailStatusBadge;
 
     private TextView tvDetailRoomPrice;
@@ -98,8 +100,15 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         }
 
         initViews();
+        OwnerBottomNavHelper.setup(this, R.id.nav_rooms);
         setupListeners();
         loadInvoiceData();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        OwnerBottomNavHelper.setup(this, R.id.nav_rooms);
     }
 
     @Override
@@ -119,6 +128,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         btnBackInvoiceDetail = findViewById(R.id.btnBackInvoiceDetail);
         tvInvoiceDetailTitle = findViewById(R.id.tvInvoiceDetailTitle);
         tvInvoiceDetailSubtitle = findViewById(R.id.tvInvoiceDetailSubtitle);
+        tvInvoiceBillingPeriod = findViewById(R.id.tvInvoiceBillingPeriod);
         tvInvoiceDetailStatusBadge = findViewById(R.id.tvInvoiceDetailStatusBadge);
 
         tvDetailRoomPrice = findViewById(R.id.tvDetailRoomPrice);
@@ -213,7 +223,13 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         String tenantDisplay = !TextUtils.isEmpty(allTenantNames) ? allTenantNames
                 : (tenant != null ? tenant.getFullName() : null);
         String tenantName = !TextUtils.isEmpty(tenantDisplay) ? " - Khách: " + tenantDisplay : "";
-        tvInvoiceDetailSubtitle.setText("Kỳ thanh toán: Tháng " + invoice.getMonth() + "/" + invoice.getYear() + tenantName);
+        tvInvoiceDetailSubtitle.setText("Tháng " + invoice.getMonth() + "/" + invoice.getYear() + tenantName);
+
+        if (!TextUtils.isEmpty(invoice.getBillingFromDate()) && !TextUtils.isEmpty(invoice.getBillingToDate())) {
+            tvInvoiceBillingPeriod.setText("Kỳ thanh toán: Từ " + invoice.getBillingFromDate() + " đến " + invoice.getBillingToDate());
+        } else {
+            tvInvoiceBillingPeriod.setText("Kỳ thanh toán: Tháng " + invoice.getMonth() + "/" + invoice.getYear());
+        }
 
         // Status badge
         if (invoice.isPaid()) {
@@ -420,7 +436,12 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                 }
 
                 String notifTitle = "Nhắc nhở thanh toán tiền phòng";
-                String notifMsg = "Hóa đơn T" + invoice.getMonth() + "/" + invoice.getYear() + " của Phòng " + room.getRoomNumber() + " trị giá " + df.format(invoice.getTotalAmount()) + " đ chưa được thanh toán. Vui lòng kiểm tra và thanh toán sớm.";
+                String periodPart = (!TextUtils.isEmpty(invoice.getBillingFromDate()) && !TextUtils.isEmpty(invoice.getBillingToDate()))
+                        ? " (Kỳ thanh toán: Từ " + invoice.getBillingFromDate() + " đến " + invoice.getBillingToDate() + ")"
+                        : "";
+                String notifMsg = "Hóa đơn T" + invoice.getMonth() + "/" + invoice.getYear() + periodPart
+                        + " của Phòng " + room.getRoomNumber() + " trị giá " + df.format(invoice.getTotalAmount())
+                        + " đ chưa được thanh toán. Vui lòng kiểm tra và thanh toán sớm.";
                 for (Long targetTenantId : targetTenantIds) {
                     FirestoreSyncManager.getInstance(InvoiceDetailActivity.this)
                             .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "NEW_INVOICE");

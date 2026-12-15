@@ -28,6 +28,8 @@ public class Invoice {
     private boolean isPaid;
     private long paidAt;
     private long createdAt;
+    public String billingFromDate;
+    public String billingToDate;
 
     public Invoice() {
     }
@@ -245,5 +247,21 @@ public class Invoice {
 
     public void setCreatedAt(long createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getBillingFromDate() {
+        return billingFromDate;
+    }
+
+    public void setBillingFromDate(String billingFromDate) {
+        this.billingFromDate = billingFromDate;
+    }
+
+    public String getBillingToDate() {
+        return billingToDate;
+    }
+
+    public void setBillingToDate(String billingToDate) {
+        this.billingToDate = billingToDate;
     }
 }

@@ -4,10 +4,14 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.View;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -17,10 +21,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatSpinner;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
@@ -33,15 +37,19 @@ import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
 import com.example.myapplication.ui.auth.LoginActivity;
 import com.example.myapplication.ui.invoice.InvoiceDetailActivity;
+import com.example.myapplication.ui.invoice.InvoiceHistoryAdapter;
+import com.example.myapplication.utils.OwnerBottomNavHelper;
 import com.example.myapplication.utils.SessionManager;
 import com.example.myapplication.worker.ContractReminderWorker;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -49,16 +57,24 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
 
-public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.OnRoomActionListener {
+public class OwnerMainActivity extends AppCompatActivity
+        implements RoomAdapter.OnRoomActionListener, InvoiceHistoryAdapter.OnInvoiceClickListener {
 
+    // Bottom Navigation & Tab Containers
+    private BottomNavigationView bottomNavOwner;
+    private NestedScrollView layoutTabRooms;
+    private NestedScrollView layoutTabRevenue;
+    private NestedScrollView layoutTabAccount;
+
+    // Tab 1: Rooms
     private TextView tvOwnerName;
     private TextView tvBoardingHouseName;
-    private Button btnLogoutOwner;
-    private Button btnRevenueStats;
-    private Button btnConfigVietQr;
-    private User currentOwner;
+    private Button btnAddRoomHeader;
+    private EditText etSearchRoom;
+    private TextView btnClearSearch;
 
     private TextView tvTotalRoomsCount;
     private TextView tvVacantRoomsCount;
@@ -73,16 +89,56 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
     private RecyclerView rvRooms;
     private TextView tvEmptyRooms;
-    private ExtendedFloatingActionButton fabAddRoom;
+
+    // Tab 2: Revenue
+    private AppCompatSpinner spRevFilterMonth;
+    private AppCompatSpinner spRevFilterYear;
+    private TextView tvRevTotalExpected;
+    private TextView tvRevTotalPaid;
+    private TextView tvRevTotalDebt;
+    private TextView tvRevRecoveryRate;
+    private ChipGroup chipGroupRevFilter;
+    private Chip chipRevAll;
+    private Chip chipRevPaid;
+    private Chip chipRevUnpaid;
+    private TextView tvRevHistoryCount;
+    private TextView tvEmptyRevHistory;
+    private RecyclerView rvRevInvoices;
+
+    // Tab 3: Account & VietQR Config
+    private TextView tvAccountFullName;
+    private TextView tvAccountPhone;
+    private TextView tvAccountRole;
+    private TextInputEditText etAccountBoardingHouse;
+    private AppCompatSpinner spAccountBank;
+    private TextInputEditText etAccountBankNo;
+    private TextInputEditText etAccountBankName;
+    private Button btnSaveVietQrTab;
+    private Button btnLogoutOwner;
 
     private AppDatabase db;
     private SessionManager sessionManager;
-    private RoomAdapter adapter;
+    private User currentOwner;
+
+    private RoomAdapter roomAdapter;
+    private InvoiceHistoryAdapter invoiceHistoryAdapter;
 
     private final List<RoomAdapter.RoomItem> allRoomItems = new ArrayList<>();
-    private int currentFilterId = R.id.chipAll;
-    private final DecimalFormat df = new DecimalFormat("#,###");
+    private int currentRoomFilterId = R.id.chipAll;
+    private String currentSearchQuery = "";
 
+    private final List<Invoice> allInvoices = new ArrayList<>();
+    private final Map<Long, String> roomNumberMap = new HashMap<>();
+    private final List<Integer> availableYears = new ArrayList<>();
+    private int selectedRevMonth = 0; // 0 = All months
+    private int selectedRevYear = 0;  // 0 = All years
+    private int currentRevFilterId = R.id.chipRevAll;
+    private boolean isUpdatingYearSpinner = false;
+
+    private final List<BankItem> bankList = new ArrayList<>();
+    private boolean vietQrFormPopulated = false;
+
+    private final DecimalFormat df = new DecimalFormat("#,###");
     private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = this::loadOwnerAndRoomData;
 
     @Override
@@ -94,10 +150,23 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         sessionManager = new SessionManager(this);
 
         initViews();
-        setupRecyclerView();
+        setupRecyclerViews();
+        setupSpinners();
         setupListeners();
+        int initialTab = getIntent().getIntExtra(OwnerBottomNavHelper.EXTRA_SELECTED_TAB, R.id.nav_rooms);
+        selectTab(initialTab);
         checkNotificationPermission();
         schedulePeriodicContractReminder();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.hasExtra(OwnerBottomNavHelper.EXTRA_SELECTED_TAB)) {
+            int targetTab = intent.getIntExtra(OwnerBottomNavHelper.EXTRA_SELECTED_TAB, R.id.nav_rooms);
+            selectTab(targetTab);
+        }
     }
 
     private void checkNotificationPermission() {
@@ -135,11 +204,17 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
     }
 
     private void initViews() {
+        bottomNavOwner = findViewById(R.id.bottomNavOwner);
+        layoutTabRooms = findViewById(R.id.layoutTabRooms);
+        layoutTabRevenue = findViewById(R.id.layoutTabRevenue);
+        layoutTabAccount = findViewById(R.id.layoutTabAccount);
+
+        // Tab 1: Rooms
         tvOwnerName = findViewById(R.id.tvOwnerName);
         tvBoardingHouseName = findViewById(R.id.tvBoardingHouseName);
-        btnLogoutOwner = findViewById(R.id.btnLogoutOwner);
-        btnRevenueStats = findViewById(R.id.btnRevenueStats);
-        btnConfigVietQr = findViewById(R.id.btnConfigVietQr);
+        btnAddRoomHeader = findViewById(R.id.btnAddRoomHeader);
+        etSearchRoom = findViewById(R.id.etSearchRoom);
+        btnClearSearch = findViewById(R.id.btnClearSearch);
 
         tvTotalRoomsCount = findViewById(R.id.tvTotalRoomsCount);
         tvVacantRoomsCount = findViewById(R.id.tvVacantRoomsCount);
@@ -154,18 +229,203 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
         rvRooms = findViewById(R.id.rvRooms);
         tvEmptyRooms = findViewById(R.id.tvEmptyRooms);
-        fabAddRoom = findViewById(R.id.fabAddRoom);
 
-        tvOwnerName.setText("Xin chào, " + sessionManager.getFullName());
+        // Tab 2: Revenue
+        spRevFilterMonth = findViewById(R.id.spRevFilterMonth);
+        spRevFilterYear = findViewById(R.id.spRevFilterYear);
+        tvRevTotalExpected = findViewById(R.id.tvRevTotalExpected);
+        tvRevTotalPaid = findViewById(R.id.tvRevTotalPaid);
+        tvRevTotalDebt = findViewById(R.id.tvRevTotalDebt);
+        tvRevRecoveryRate = findViewById(R.id.tvRevRecoveryRate);
+        chipGroupRevFilter = findViewById(R.id.chipGroupRevFilter);
+        chipRevAll = findViewById(R.id.chipRevAll);
+        chipRevPaid = findViewById(R.id.chipRevPaid);
+        chipRevUnpaid = findViewById(R.id.chipRevUnpaid);
+        tvRevHistoryCount = findViewById(R.id.tvRevHistoryCount);
+        tvEmptyRevHistory = findViewById(R.id.tvEmptyRevHistory);
+        rvRevInvoices = findViewById(R.id.rvRevInvoices);
+
+        // Tab 3: Account
+        tvAccountFullName = findViewById(R.id.tvAccountFullName);
+        tvAccountPhone = findViewById(R.id.tvAccountPhone);
+        tvAccountRole = findViewById(R.id.tvAccountRole);
+        etAccountBoardingHouse = findViewById(R.id.etAccountBoardingHouse);
+        spAccountBank = findViewById(R.id.spAccountBank);
+        etAccountBankNo = findViewById(R.id.etAccountBankNo);
+        etAccountBankName = findViewById(R.id.etAccountBankName);
+        btnSaveVietQrTab = findViewById(R.id.btnSaveVietQrTab);
+        btnLogoutOwner = findViewById(R.id.btnLogoutOwner);
+
+        String fullName = sessionManager.getFullName();
+        tvOwnerName.setText("Xin chào, " + fullName);
+        tvAccountFullName.setText(!TextUtils.isEmpty(fullName) ? fullName : "Chủ trọ");
+        tvAccountRole.setText("Chủ trọ");
+        etSearchRoom.clearFocus();
     }
 
-    private void setupRecyclerView() {
-        adapter = new RoomAdapter(this);
+    private void setupRecyclerViews() {
+        roomAdapter = new RoomAdapter(this);
         rvRooms.setLayoutManager(new LinearLayoutManager(this));
-        rvRooms.setAdapter(adapter);
+        rvRooms.setAdapter(roomAdapter);
+
+        invoiceHistoryAdapter = new InvoiceHistoryAdapter(this);
+        rvRevInvoices.setLayoutManager(new LinearLayoutManager(this));
+        rvRevInvoices.setAdapter(invoiceHistoryAdapter);
+    }
+
+    private void setupSpinners() {
+        // Month spinner
+        List<String> monthOptions = new ArrayList<>();
+        monthOptions.add("Tất cả tháng");
+        for (int m = 1; m <= 12; m++) {
+            monthOptions.add("Tháng " + m);
+        }
+        ArrayAdapter<String> monthAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, monthOptions);
+        spRevFilterMonth.setAdapter(monthAdapter);
+
+        // Initial Year spinner
+        updateYearSpinner(Collections.emptyList());
+
+        // Bank spinner (Tab 3)
+        bankList.clear();
+        bankList.add(new BankItem("MB Bank", "970422"));
+        bankList.add(new BankItem("Vietcombank", "970436"));
+        bankList.add(new BankItem("Techcombank", "970407"));
+        bankList.add(new BankItem("BIDV", "970418"));
+        bankList.add(new BankItem("VietinBank", "970415"));
+        bankList.add(new BankItem("Agribank", "970405"));
+        bankList.add(new BankItem("ACB", "970416"));
+        bankList.add(new BankItem("VPBank", "970432"));
+
+        ArrayAdapter<BankItem> bankAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, bankList);
+        spAccountBank.setAdapter(bankAdapter);
+    }
+
+    private void updateYearSpinner(List<Invoice> invoices) {
+        TreeSet<Integer> yearSet = new TreeSet<>(Collections.reverseOrder());
+        int currentYear = Calendar.getInstance().get(Calendar.YEAR);
+        yearSet.add(currentYear);
+        if (invoices != null) {
+            for (Invoice inv : invoices) {
+                if (inv.getYear() > 0) {
+                    yearSet.add(inv.getYear());
+                }
+            }
+        }
+
+        List<Integer> newYears = new ArrayList<>();
+        newYears.add(0); // 0 = All years
+        newYears.addAll(yearSet);
+
+        if (newYears.equals(availableYears)) {
+            return;
+        }
+
+        availableYears.clear();
+        availableYears.addAll(newYears);
+
+        List<String> yearLabels = new ArrayList<>();
+        for (Integer y : availableYears) {
+            yearLabels.add(y == 0 ? "Tất cả năm" : "Năm " + y);
+        }
+
+        isUpdatingYearSpinner = true;
+        ArrayAdapter<String> yearAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, yearLabels);
+        spRevFilterYear.setAdapter(yearAdapter);
+
+        int idx = availableYears.indexOf(selectedRevYear);
+        if (idx < 0) {
+            idx = 0;
+            selectedRevYear = 0;
+        }
+        spRevFilterYear.setSelection(idx);
+        isUpdatingYearSpinner = false;
     }
 
     private void setupListeners() {
+        bottomNavOwner.setOnItemSelectedListener(item -> {
+            showTab(item.getItemId());
+            return true;
+        });
+
+        // Tab 1 listeners
+        btnAddRoomHeader.setOnClickListener(v -> {
+            Intent intent = new Intent(OwnerMainActivity.this, RoomFormActivity.class);
+            startActivity(intent);
+        });
+
+        etSearchRoom.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                currentSearchQuery = s != null ? s.toString().trim() : "";
+                btnClearSearch.setVisibility(currentSearchQuery.isEmpty() ? View.GONE : View.VISIBLE);
+                applyRoomFilter();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) { }
+        });
+
+        btnClearSearch.setOnClickListener(v -> {
+            etSearchRoom.setText("");
+            etSearchRoom.clearFocus();
+        });
+
+        chipGroupFilter.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == View.NO_ID) {
+                chipAll.setChecked(true);
+                currentRoomFilterId = R.id.chipAll;
+            } else {
+                currentRoomFilterId = checkedId;
+            }
+            applyRoomFilter();
+        });
+
+        // Tab 2 listeners
+        spRevFilterMonth.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                selectedRevMonth = position; // 0 = All, 1..12 = Month 1..12
+                applyRevenueFilter();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) { }
+        });
+
+        spRevFilterYear.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (isUpdatingYearSpinner) return;
+                if (position >= 0 && position < availableYears.size()) {
+                    selectedRevYear = availableYears.get(position);
+                    applyRevenueFilter();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) { }
+        });
+
+        chipGroupRevFilter.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == View.NO_ID) {
+                chipRevAll.setChecked(true);
+                currentRevFilterId = R.id.chipRevAll;
+            } else {
+                currentRevFilterId = checkedId;
+            }
+            applyRevenueFilter();
+        });
+
+        // Tab 3 listeners
+        btnSaveVietQrTab.setOnClickListener(v -> saveVietQrConfigFromTab());
+
         btnLogoutOwner.setOnClickListener(v -> {
             FirestoreSyncManager.getInstance(OwnerMainActivity.this).stopListeningNotifications();
             FirestoreSyncManager.getInstance(OwnerMainActivity.this).stopRealtimeSync();
@@ -175,33 +435,26 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
             startActivity(intent);
             finish();
         });
+    }
 
-        btnRevenueStats.setOnClickListener(v -> {
-            Intent intent = new Intent(OwnerMainActivity.this, RevenueStatsActivity.class);
-            startActivity(intent);
-        });
+    private void selectTab(int itemId) {
+        int validTab = (itemId == R.id.nav_revenue || itemId == R.id.nav_account) ? itemId : R.id.nav_rooms;
+        if (bottomNavOwner.getSelectedItemId() != validTab) {
+            bottomNavOwner.setSelectedItemId(validTab);
+        }
+        showTab(validTab);
+    }
 
-        btnConfigVietQr.setOnClickListener(v -> showConfigVietQrDialog());
-
-        fabAddRoom.setOnClickListener(v -> {
-            Intent intent = new Intent(OwnerMainActivity.this, RoomFormActivity.class);
-            startActivity(intent);
-        });
-
-        chipGroupFilter.setOnCheckedChangeListener((group, checkedId) -> {
-            if (checkedId == View.NO_ID) {
-                chipAll.setChecked(true);
-                currentFilterId = R.id.chipAll;
-            } else {
-                currentFilterId = checkedId;
-            }
-            applyFilter();
-        });
+    private void showTab(int itemId) {
+        layoutTabRooms.setVisibility(itemId == R.id.nav_rooms ? View.VISIBLE : View.GONE);
+        layoutTabRevenue.setVisibility(itemId == R.id.nav_revenue ? View.VISIBLE : View.GONE);
+        layoutTabAccount.setVisibility(itemId == R.id.nav_account ? View.VISIBLE : View.GONE);
     }
 
     private void loadOwnerAndRoomData() {
         long ownerId = sessionManager.getUserId();
         if (ownerId <= 0) return;
+
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
             User owner = db.userDao().getUserById(ownerId);
             List<Room> rooms = db.roomDao().getRoomsByOwner(ownerId);
@@ -211,7 +464,8 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
                 debtSet.addAll(debtRoomIds);
             }
 
-            // Build map of room -> tenant names + occupancy count
+            // Build map of roomId -> roomNumber & tenant names
+            Map<Long, String> rNumMap = new HashMap<>();
             Map<Long, String> tenantNameMap = new HashMap<>();
             Map<Long, Integer> occupantCountMap = new HashMap<>();
             Map<Long, Contract> contractMap = new HashMap<>();
@@ -224,6 +478,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
             if (rooms != null) {
                 for (Room r : rooms) {
+                    rNumMap.put(r.getId(), r.getRoomNumber());
                     int maxT = r.getMaxTenants() > 0 ? r.getMaxTenants() : 4;
                     List<User> roomTenants = db.userDao().getTenantsByRoom(r.getId());
                     StringBuilder namesSb = new StringBuilder();
@@ -253,7 +508,7 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
                 }
             }
 
-            // Build map of room -> pending tenant
+            // Pending tenant requests
             Map<Long, User> pendingTenantMap = new HashMap<>();
             List<User> pendingTenants = db.userDao().getPendingTenants();
             if (pendingTenants != null) {
@@ -290,6 +545,9 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
                 }
             }
 
+            // Load owner invoices for Tab 2
+            List<Invoice> invoices = db.invoiceDao().getInvoicesByOwner(ownerId);
+
             final int finalTotal = rooms != null ? rooms.size() : 0;
             final int finalVacant = vacantCount;
             final int finalOccupied = occupiedCount;
@@ -297,10 +555,27 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
             runOnUiThread(() -> {
                 currentOwner = owner;
-                if (owner != null && owner.getBoardingHouseName() != null) {
-                    tvBoardingHouseName.setText("Khu trọ: " + owner.getBoardingHouseName());
+                if (owner != null) {
+                    if (!TextUtils.isEmpty(owner.getFullName())) {
+                        tvOwnerName.setText("Xin chào, " + owner.getFullName());
+                        tvAccountFullName.setText(owner.getFullName());
+                    }
+                    if (!TextUtils.isEmpty(owner.getPhone())) {
+                        tvAccountPhone.setText(owner.getPhone());
+                    }
+                    if (!TextUtils.isEmpty(owner.getBoardingHouseName())) {
+                        tvBoardingHouseName.setText("Khu trọ: " + owner.getBoardingHouseName());
+                    } else {
+                        tvBoardingHouseName.setText("Khu trọ: Chưa cấu hình");
+                    }
+
+                    if (!vietQrFormPopulated) {
+                        populateAccountVietQrForm(owner);
+                        vietQrFormPopulated = true;
+                    }
                 }
 
+                // Tab 1 updates
                 tvTotalRoomsCount.setText(String.valueOf(finalTotal));
                 tvVacantRoomsCount.setText(String.valueOf(finalVacant));
                 tvOccupiedRoomsCount.setText(String.valueOf(finalOccupied));
@@ -313,33 +588,79 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
                 allRoomItems.clear();
                 allRoomItems.addAll(items);
-                applyFilter();
+                applyRoomFilter();
+
+                // Tab 2 updates
+                roomNumberMap.clear();
+                roomNumberMap.putAll(rNumMap);
+                allInvoices.clear();
+                if (invoices != null) {
+                    allInvoices.addAll(invoices);
+                }
+                updateYearSpinner(allInvoices);
+                applyRevenueFilter();
             });
         });
     }
 
-    private void applyFilter() {
-        List<RoomAdapter.RoomItem> filtered = new ArrayList<>();
-        for (RoomAdapter.RoomItem item : allRoomItems) {
-            if (currentFilterId == R.id.chipVacant) {
-                if (!"DANG_THUE".equals(item.room.getStatus())) {
-                    filtered.add(item);
+    private void populateAccountVietQrForm(User owner) {
+        if (owner == null) return;
+        if (!TextUtils.isEmpty(owner.getBoardingHouseName())) {
+            etAccountBoardingHouse.setText(owner.getBoardingHouseName());
+        }
+        if (!TextUtils.isEmpty(owner.getBankAccountNo())) {
+            etAccountBankNo.setText(owner.getBankAccountNo());
+        }
+        if (!TextUtils.isEmpty(owner.getBankAccountName())) {
+            etAccountBankName.setText(owner.getBankAccountName());
+        }
+        if (!TextUtils.isEmpty(owner.getBankBin())) {
+            for (int i = 0; i < bankList.size(); i++) {
+                if (bankList.get(i).bin.equals(owner.getBankBin())) {
+                    spAccountBank.setSelection(i);
+                    break;
                 }
-            } else if (currentFilterId == R.id.chipOccupied) {
-                if ("DANG_THUE".equals(item.room.getStatus())) {
-                    filtered.add(item);
-                }
-            } else if (currentFilterId == R.id.chipDebt) {
-                if (item.hasDebt) {
-                    filtered.add(item);
-                }
-            } else {
-                // All
-                filtered.add(item);
             }
         }
+    }
 
-        adapter.setData(filtered);
+    private void applyRoomFilter() {
+        List<RoomAdapter.RoomItem> filtered = new ArrayList<>();
+        String q = currentSearchQuery.toLowerCase(Locale.getDefault());
+
+        for (RoomAdapter.RoomItem item : allRoomItems) {
+            boolean matchesStatus;
+            if (currentRoomFilterId == R.id.chipVacant) {
+                matchesStatus = !"DANG_THUE".equals(item.room.getStatus());
+            } else if (currentRoomFilterId == R.id.chipOccupied) {
+                matchesStatus = "DANG_THUE".equals(item.room.getStatus());
+            } else if (currentRoomFilterId == R.id.chipDebt) {
+                matchesStatus = item.hasDebt;
+            } else {
+                matchesStatus = true;
+            }
+
+            if (!matchesStatus) continue;
+
+            if (!q.isEmpty()) {
+                String roomNum = item.room.getRoomNumber() != null
+                        ? item.room.getRoomNumber().toLowerCase(Locale.getDefault()) : "";
+                String roomFull = ("phòng " + roomNum).toLowerCase(Locale.getDefault());
+                String tenantName = item.tenantName != null
+                        ? item.tenantName.toLowerCase(Locale.getDefault()) : "";
+                String pendingName = (item.pendingTenant != null && item.pendingTenant.getFullName() != null)
+                        ? item.pendingTenant.getFullName().toLowerCase(Locale.getDefault()) : "";
+
+                if (!roomNum.contains(q) && !roomFull.contains(q)
+                        && !tenantName.contains(q) && !pendingName.contains(q)) {
+                    continue;
+                }
+            }
+
+            filtered.add(item);
+        }
+
+        roomAdapter.setData(filtered);
         if (filtered.isEmpty()) {
             tvEmptyRooms.setVisibility(View.VISIBLE);
             rvRooms.setVisibility(View.GONE);
@@ -347,6 +668,117 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
             tvEmptyRooms.setVisibility(View.GONE);
             rvRooms.setVisibility(View.VISIBLE);
         }
+    }
+
+    private void applyRevenueFilter() {
+        List<Invoice> periodInvoices = new ArrayList<>();
+        double paidSum = 0.0;
+        double debtSum = 0.0;
+        int paidCount = 0;
+        int unpaidCount = 0;
+
+        for (Invoice inv : allInvoices) {
+            if (selectedRevMonth > 0 && inv.getMonth() != selectedRevMonth) {
+                continue;
+            }
+            if (selectedRevYear > 0 && inv.getYear() != selectedRevYear) {
+                continue;
+            }
+            periodInvoices.add(inv);
+            if (inv.isPaid()) {
+                paidSum += inv.getTotalAmount();
+                paidCount++;
+            } else {
+                debtSum += inv.getTotalAmount();
+                unpaidCount++;
+            }
+        }
+
+        double expectedSum = paidSum + debtSum;
+        double recoveryPct = expectedSum > 0 ? (paidSum / expectedSum) * 100.0 : 0.0;
+
+        tvRevTotalExpected.setText(df.format(expectedSum) + " đ");
+        tvRevTotalPaid.setText(df.format(paidSum) + " đ");
+        tvRevTotalDebt.setText(df.format(debtSum) + " đ");
+        tvRevRecoveryRate.setText(String.format(Locale.getDefault(), "%.1f%%", recoveryPct));
+
+        chipRevAll.setText("Tất cả (" + periodInvoices.size() + ")");
+        chipRevPaid.setText("Đã thu (" + paidCount + ")");
+        chipRevUnpaid.setText("Chưa thu (" + unpaidCount + ")");
+
+        List<Invoice> displayedInvoices = new ArrayList<>();
+        for (Invoice inv : periodInvoices) {
+            if (currentRevFilterId == R.id.chipRevPaid) {
+                if (inv.isPaid()) displayedInvoices.add(inv);
+            } else if (currentRevFilterId == R.id.chipRevUnpaid) {
+                if (!inv.isPaid()) displayedInvoices.add(inv);
+            } else {
+                displayedInvoices.add(inv);
+            }
+        }
+
+        invoiceHistoryAdapter.setData(displayedInvoices, roomNumberMap);
+        tvRevHistoryCount.setText(String.format(Locale.getDefault(), "(%d hóa đơn)", displayedInvoices.size()));
+
+        if (displayedInvoices.isEmpty()) {
+            tvEmptyRevHistory.setVisibility(View.VISIBLE);
+            rvRevInvoices.setVisibility(View.GONE);
+        } else {
+            tvEmptyRevHistory.setVisibility(View.GONE);
+            rvRevInvoices.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void saveVietQrConfigFromTab() {
+        String bName = etAccountBoardingHouse.getText() != null ? etAccountBoardingHouse.getText().toString().trim() : "";
+        String accNo = etAccountBankNo.getText() != null ? etAccountBankNo.getText().toString().trim() : "";
+        String accName = etAccountBankName.getText() != null ? etAccountBankName.getText().toString().trim() : "";
+
+        if (TextUtils.isEmpty(bName)) {
+            etAccountBoardingHouse.setError("Vui lòng nhập tên khu trọ");
+            etAccountBoardingHouse.requestFocus();
+            return;
+        }
+        if (TextUtils.isEmpty(accNo)) {
+            etAccountBankNo.setError("Vui lòng nhập số tài khoản ngân hàng");
+            etAccountBankNo.requestFocus();
+            return;
+        }
+        if (TextUtils.isEmpty(accName)) {
+            etAccountBankName.setError("Vui lòng nhập tên chủ tài khoản");
+            etAccountBankName.requestFocus();
+            return;
+        }
+
+        BankItem selectedBank = (BankItem) spAccountBank.getSelectedItem();
+        String bankBin = selectedBank != null ? selectedBank.bin : "970422";
+        long ownerId = sessionManager.getUserId();
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            User targetOwner = currentOwner != null ? currentOwner : db.userDao().getUserById(ownerId);
+            if (targetOwner == null) {
+                runOnUiThread(() -> Toast.makeText(OwnerMainActivity.this,
+                        "Không tìm thấy thông tin tài khoản chủ trọ!", Toast.LENGTH_SHORT).show());
+                return;
+            }
+
+            targetOwner.setBoardingHouseName(bName);
+            targetOwner.setBankBin(bankBin);
+            targetOwner.setBankAccountNo(accNo);
+            targetOwner.setBankAccountName(accName.toUpperCase(Locale.US));
+
+            db.userDao().update(targetOwner);
+            FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncUser(targetOwner);
+
+            runOnUiThread(() -> {
+                currentOwner = targetOwner;
+                etAccountBankName.setText(targetOwner.getBankAccountName());
+                tvBoardingHouseName.setText("Khu trọ: " + targetOwner.getBoardingHouseName());
+                Toast.makeText(OwnerMainActivity.this,
+                        "Đã lưu cấu hình VietQR thành công!",
+                        Toast.LENGTH_SHORT).show();
+            });
+        });
     }
 
     private static class BankItem {
@@ -365,135 +797,17 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
         }
     }
 
-    private void showConfigVietQrDialog() {
-        if (currentOwner == null) {
-            long ownerId = sessionManager.getUserId();
-            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                User u = db.userDao().getUserById(ownerId);
-                runOnUiThread(() -> {
-                    currentOwner = u;
-                    openConfigVietQrDialogActual();
-                });
-            });
-        } else {
-            openConfigVietQrDialogActual();
-        }
-    }
-
-    private void openConfigVietQrDialogActual() {
-        if (isFinishing() || isDestroyed()) return;
-
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_config_vietqr, null);
-        TextInputEditText etBoardingHouseName = dialogView.findViewById(R.id.etDialogBoardingHouseName);
-        AppCompatSpinner spBank = dialogView.findViewById(R.id.spDialogBank);
-        TextInputEditText etBankAccountNo = dialogView.findViewById(R.id.etDialogBankAccountNo);
-        TextInputEditText etBankAccountName = dialogView.findViewById(R.id.etDialogBankAccountName);
-
-        List<BankItem> bankList = new ArrayList<>();
-        bankList.add(new BankItem("MB Bank", "970422"));
-        bankList.add(new BankItem("Vietcombank", "970436"));
-        bankList.add(new BankItem("Techcombank", "970407"));
-        bankList.add(new BankItem("BIDV", "970418"));
-        bankList.add(new BankItem("VietinBank", "970415"));
-        bankList.add(new BankItem("Agribank", "970405"));
-        bankList.add(new BankItem("ACB", "970416"));
-        bankList.add(new BankItem("VPBank", "970432"));
-
-        ArrayAdapter<BankItem> bankAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, bankList);
-        spBank.setAdapter(bankAdapter);
-
-        // Pre-fill existing data
-        if (currentOwner != null) {
-            if (!TextUtils.isEmpty(currentOwner.getBoardingHouseName())) {
-                etBoardingHouseName.setText(currentOwner.getBoardingHouseName());
-            }
-            if (!TextUtils.isEmpty(currentOwner.getBankAccountNo())) {
-                etBankAccountNo.setText(currentOwner.getBankAccountNo());
-            }
-            if (!TextUtils.isEmpty(currentOwner.getBankAccountName())) {
-                etBankAccountName.setText(currentOwner.getBankAccountName());
-            }
-            if (!TextUtils.isEmpty(currentOwner.getBankBin())) {
-                for (int i = 0; i < bankList.size(); i++) {
-                    if (bankList.get(i).bin.equals(currentOwner.getBankBin())) {
-                        spBank.setSelection(i);
-                        break;
-                    }
-                }
-            }
-        }
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setView(dialogView)
-                .setPositiveButton("Lưu cấu hình", null)
-                .setNegativeButton("Hủy", null)
-                .create();
-
-        dialog.setOnShowListener(d -> {
-            Button btnSave = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            btnSave.setOnClickListener(v -> {
-                String bName = etBoardingHouseName.getText() != null ? etBoardingHouseName.getText().toString().trim() : "";
-                String accNo = etBankAccountNo.getText() != null ? etBankAccountNo.getText().toString().trim() : "";
-                String accName = etBankAccountName.getText() != null ? etBankAccountName.getText().toString().trim() : "";
-
-                if (TextUtils.isEmpty(bName)) {
-                    etBoardingHouseName.setError("Vui lòng nhập tên khu trọ");
-                    etBoardingHouseName.requestFocus();
-                    return;
-                }
-                if (TextUtils.isEmpty(accNo)) {
-                    etBankAccountNo.setError("Vui lòng nhập số tài khoản ngân hàng");
-                    etBankAccountNo.requestFocus();
-                    return;
-                }
-                if (TextUtils.isEmpty(accName)) {
-                    etBankAccountName.setError("Vui lòng nhập tên chủ tài khoản");
-                    etBankAccountName.requestFocus();
-                    return;
-                }
-
-                BankItem selectedBank = (BankItem) spBank.getSelectedItem();
-                String bankBin = selectedBank != null ? selectedBank.bin : "970422";
-
-                if (currentOwner != null) {
-                    currentOwner.setBoardingHouseName(bName);
-                    currentOwner.setBankBin(bankBin);
-                    currentOwner.setBankAccountNo(accNo);
-                    currentOwner.setBankAccountName(accName.toUpperCase(Locale.US));
-
-                    AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                        db.userDao().update(currentOwner);
-                        FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncUser(currentOwner);
-
-                        runOnUiThread(() -> {
-                            tvBoardingHouseName.setText("Khu trọ: " + currentOwner.getBoardingHouseName());
-                            Toast.makeText(OwnerMainActivity.this,
-                                    "Đã lưu cấu hình VietQR thành công!",
-                                    Toast.LENGTH_SHORT).show();
-                            dialog.dismiss();
-                        });
-                    });
-                } else {
-                    dialog.dismiss();
-                }
-            });
-        });
-
-        dialog.show();
+    @Override
+    public void onInvoiceClick(Invoice invoice) {
+        Intent intent = new Intent(this, InvoiceDetailActivity.class);
+        intent.putExtra(InvoiceDetailActivity.EXTRA_INVOICE_ID, invoice.getId());
+        startActivity(intent);
     }
 
     @Override
     public void onRoomClick(Room room) {
         Intent intent = new Intent(this, RoomDetailContractActivity.class);
         intent.putExtra(RoomDetailContractActivity.EXTRA_ROOM_ID, room.getId());
-        startActivity(intent);
-    }
-
-    @Override
-    public void onEditClick(Room room) {
-        Intent intent = new Intent(this, RoomFormActivity.class);
-        intent.putExtra(RoomFormActivity.EXTRA_ROOM_ID, room.getId());
         startActivity(intent);
     }
 
@@ -508,9 +822,8 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
                     startActivity(intent);
                 });
             } else {
-                runOnUiThread(() -> {
-                    Toast.makeText(this, "Không tìm thấy hóa đơn nợ cho phòng này!", Toast.LENGTH_SHORT).show();
-                });
+                runOnUiThread(() ->
+                        Toast.makeText(this, "Không tìm thấy hóa đơn nợ cho phòng này!", Toast.LENGTH_SHORT).show());
             }
         });
     }
@@ -612,13 +925,11 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
 
             boolean wasOccupied = "DANG_THUE".equalsIgnoreCase(freshRoom.getStatus()) || currentCount > 0;
 
-            // 1. Assign tenant to room and clear pendingRoomId
             freshTenant.setRoomId(freshRoom.getId());
             freshTenant.setPendingRoomId(null);
             db.userDao().update(freshTenant);
             FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncUser(freshTenant);
 
-            // 2. Update room status to DANG_THUE; only regenerate QR token when room is full
             freshRoom.setStatus("DANG_THUE");
             int newCount = currentCount + 1;
             if (newCount >= maxTenants) {
@@ -629,7 +940,6 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
             db.roomDao().update(freshRoom);
             FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncRoom(freshRoom);
 
-            // 3. Create 6-month active Contract only if no active contract exists yet; roommates share the existing contract
             Contract existingActive = db.contractDao().getActiveContractByRoom(freshRoom.getId());
             long ownerId = freshRoom.getOwnerId() > 0 ? freshRoom.getOwnerId() : sessionManager.getUserId();
             if (existingActive == null) {
@@ -653,7 +963,6 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
                 FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncContract(existingActive);
             }
 
-            // 4. Send real-time approval notification to tenant
             String title = wasOccupied ? "Yêu cầu ở ghép được duyệt" : "Yêu cầu thuê phòng được duyệt";
             String message = wasOccupied
                     ? "Chủ trọ đã duyệt bạn ở ghép Phòng " + freshRoom.getRoomNumber() + ". Chào mừng bạn đến khu trọ!"
@@ -704,65 +1013,6 @@ public class OwnerMainActivity extends AppCompatActivity implements RoomAdapter.
                 loadOwnerAndRoomData();
             });
         });
-    }
-
-    @Override
-    public void onDeleteClick(Room room) {
-        boolean isOccupied = "DANG_THUE".equals(room.getStatus());
-        String message = isOccupied
-                ? "Phòng " + room.getRoomNumber() + " đang có người thuê. Xóa phòng sẽ hủy toàn bộ hợp đồng và hóa đơn liên quan. Bạn có chắc chắn muốn xóa không?"
-                : "Bạn có chắc chắn muốn xóa phòng " + room.getRoomNumber() + " không?";
-
-        new AlertDialog.Builder(this)
-                .setTitle("Xác nhận xóa phòng")
-                .setMessage(message)
-                .setPositiveButton("Xóa phòng", (dialog, which) -> {
-                    AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                        // Unassign tenants
-                        List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
-                        if (tenants != null) {
-                            for (User t : tenants) {
-                                t.setRoomId(null);
-                                db.userDao().update(t);
-                                FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncUser(t);
-                            }
-                        }
-                        // Clear pending tenant if any
-                        User pendingTenant = db.userDao().getPendingTenantByRoomId(room.getId());
-                        if (pendingTenant != null) {
-                            pendingTenant.setPendingRoomId(null);
-                            db.userDao().update(pendingTenant);
-                            FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncUser(pendingTenant);
-                        }
-                        // Delete contracts & invoices locally & on cloud
-                        List<Contract> contracts = db.contractDao().getContractsByRoom(room.getId());
-                        if (contracts != null) {
-                            for (Contract c : contracts) {
-                                FirestoreSyncManager.getInstance(OwnerMainActivity.this).deleteContract(c.getId());
-                            }
-                        }
-                        db.contractDao().deleteByRoomId(room.getId());
-
-                        List<Invoice> invoices = db.invoiceDao().getInvoicesByRoom(room.getId());
-                        if (invoices != null) {
-                            for (Invoice inv : invoices) {
-                                FirestoreSyncManager.getInstance(OwnerMainActivity.this).deleteInvoice(inv.getId());
-                            }
-                        }
-                        db.invoiceDao().deleteByRoomId(room.getId());
-
-                        // Delete room locally & on cloud
-                        db.roomDao().delete(room);
-                        FirestoreSyncManager.getInstance(OwnerMainActivity.this).deleteRoom(room.getId());
-
-                        runOnUiThread(() -> {
-                            Toast.makeText(this, "Đã xóa phòng " + room.getRoomNumber(), Toast.LENGTH_SHORT).show();
-                            loadOwnerAndRoomData();
-                        });
-                    });
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
     }
 
     private void schedulePeriodicContractReminder() {

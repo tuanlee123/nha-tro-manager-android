@@ -40,8 +40,6 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
 
     public interface OnRoomActionListener {
         void onRoomClick(Room room);
-        void onEditClick(Room room);
-        void onDeleteClick(Room room);
         void onDebtClick(Room room);
         void onRemindPayClick(Room room);
         void onApproveJoinClick(Room room, User pendingTenant);
@@ -112,21 +110,12 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
             holder.tvItemTenantName.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
         }
 
-        // Clicks
+        // Whole card click opens RoomDetailContractActivity
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onRoomClick(room);
+        });
         holder.cardRoomItem.setOnClickListener(v -> {
             if (listener != null) listener.onRoomClick(room);
-        });
-
-        holder.btnItemDetailRoom.setOnClickListener(v -> {
-            if (listener != null) listener.onRoomClick(room);
-        });
-
-        holder.btnItemEditRoom.setOnClickListener(v -> {
-            if (listener != null) listener.onEditClick(room);
-        });
-
-        holder.btnItemDeleteRoom.setOnClickListener(v -> {
-            if (listener != null) listener.onDeleteClick(room);
         });
 
         // Quick action buttons for occupied room
@@ -146,7 +135,7 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
             holder.layoutQuickActions.setVisibility(View.GONE);
         }
 
-        // Pending approval section (hiển thị cho cả phòng TRONG và phòng DANG_THUE xin ở ghép)
+        // Pending approval section
         if (item.pendingTenant != null) {
             holder.layoutPendingApprovalOwner.setVisibility(View.VISIBLE);
             String pendingName = item.pendingTenant.getFullName() != null ? item.pendingTenant.getFullName() : "Khách thuê";
@@ -187,9 +176,6 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         TextView tvItemBikeCount;
         TextView tvItemTenantName;
         TextView tvItemToken;
-        Button btnItemDeleteRoom;
-        Button btnItemEditRoom;
-        Button btnItemDetailRoom;
         LinearLayout layoutQuickActions;
         Button btnQuickInvoice;
         Button btnQuickRemindPay;
@@ -208,9 +194,6 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
             tvItemBikeCount = itemView.findViewById(R.id.tvItemBikeCount);
             tvItemTenantName = itemView.findViewById(R.id.tvItemTenantName);
             tvItemToken = itemView.findViewById(R.id.tvItemToken);
-            btnItemDeleteRoom = itemView.findViewById(R.id.btnItemDeleteRoom);
-            btnItemEditRoom = itemView.findViewById(R.id.btnItemEditRoom);
-            btnItemDetailRoom = itemView.findViewById(R.id.btnItemDetailRoom);
             layoutQuickActions = itemView.findViewById(R.id.layoutQuickActions);
             btnQuickInvoice = itemView.findViewById(R.id.btnQuickInvoice);
             btnQuickRemindPay = itemView.findViewById(R.id.btnQuickRemindPay);

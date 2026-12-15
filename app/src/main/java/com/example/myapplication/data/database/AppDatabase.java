@@ -18,7 +18,7 @@ import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {User.class, Room.class, Contract.class, Invoice.class}, version = 4, exportSchema = false)
+@Database(entities = {User.class, Room.class, Contract.class, Invoice.class}, version = 5, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;

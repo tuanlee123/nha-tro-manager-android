@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.invoice;
 
+import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -19,14 +20,18 @@ import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
+import com.example.myapplication.utils.OwnerBottomNavHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public class CreateInvoiceActivity extends AppCompatActivity {
@@ -46,6 +51,8 @@ public class CreateInvoiceActivity extends AppCompatActivity {
 
     private TextInputEditText etInvoiceMonth;
     private TextInputEditText etInvoiceYear;
+    private TextInputEditText etFromDate;
+    private TextInputEditText etToDate;
     private TextInputEditText etOldElec;
     private TextInputEditText etNewElec;
     private TextInputLayout tilNewElec;
@@ -71,8 +78,10 @@ public class CreateInvoiceActivity extends AppCompatActivity {
     private User tenant;
     private String allTenantNames;
     private Invoice latestInvoice;
+    private boolean datesManuallyEdited = false;
 
     private final DecimalFormat df = new DecimalFormat("#,###");
+    private final SimpleDateFormat sdfDate = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,8 +98,15 @@ public class CreateInvoiceActivity extends AppCompatActivity {
         }
 
         initViews();
+        OwnerBottomNavHelper.setup(this, R.id.nav_rooms);
         setupListeners();
         loadData();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        OwnerBottomNavHelper.setup(this, R.id.nav_rooms);
     }
 
     private void initViews() {
@@ -107,6 +123,8 @@ public class CreateInvoiceActivity extends AppCompatActivity {
 
         etInvoiceMonth = findViewById(R.id.etInvoiceMonth);
         etInvoiceYear = findViewById(R.id.etInvoiceYear);
+        etFromDate = findViewById(R.id.etFromDate);
+        etToDate = findViewById(R.id.etToDate);
         etOldElec = findViewById(R.id.etOldElec);
         etNewElec = findViewById(R.id.etNewElec);
         tilNewElec = findViewById(R.id.tilNewElec);
@@ -126,14 +144,83 @@ public class CreateInvoiceActivity extends AppCompatActivity {
 
         btnSubmitInvoice = findViewById(R.id.btnSubmitInvoice);
 
-        // Default calendar month/year
+        // Default calendar month/year & date range
         Calendar calendar = Calendar.getInstance();
-        etInvoiceMonth.setText(String.valueOf(calendar.get(Calendar.MONTH) + 1));
-        etInvoiceYear.setText(String.valueOf(calendar.get(Calendar.YEAR)));
+        int defMonth = calendar.get(Calendar.MONTH) + 1;
+        int defYear = calendar.get(Calendar.YEAR);
+        etInvoiceMonth.setText(String.valueOf(defMonth));
+        etInvoiceYear.setText(String.valueOf(defYear));
+        setDefaultDateRangeForPeriod(defMonth, defYear);
+    }
+
+    private void setDefaultDateRangeForPeriod(int month, int year) {
+        if (month < 1 || month > 12 || year < 2000 || year > 2100) return;
+
+        Calendar calFrom = Calendar.getInstance();
+        calFrom.set(Calendar.YEAR, year);
+        calFrom.set(Calendar.MONTH, month - 1);
+        calFrom.set(Calendar.DAY_OF_MONTH, 1);
+
+        Calendar calTo = Calendar.getInstance();
+        calTo.set(Calendar.YEAR, year);
+        calTo.set(Calendar.MONTH, month - 1);
+        calTo.set(Calendar.DAY_OF_MONTH, calFrom.getActualMaximum(Calendar.DAY_OF_MONTH));
+
+        etFromDate.setText(sdfDate.format(calFrom.getTime()));
+        etToDate.setText(sdfDate.format(calTo.getTime()));
+    }
+
+    private void showDatePickerFor(TextInputEditText targetField) {
+        Calendar cal = Calendar.getInstance();
+        String currentText = targetField.getText() != null ? targetField.getText().toString().trim() : "";
+        if (!currentText.isEmpty()) {
+            try {
+                Date parsed = sdfDate.parse(currentText);
+                if (parsed != null) {
+                    cal.setTime(parsed);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        new DatePickerDialog(
+                this,
+                (view, year, month, dayOfMonth) -> {
+                    Calendar picked = Calendar.getInstance();
+                    picked.set(year, month, dayOfMonth);
+                    targetField.setText(sdfDate.format(picked.getTime()));
+                    datesManuallyEdited = true;
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+        ).show();
     }
 
     private void setupListeners() {
         btnBackCreateInvoice.setOnClickListener(v -> finish());
+
+        etFromDate.setOnClickListener(v -> showDatePickerFor(etFromDate));
+        etToDate.setOnClickListener(v -> showDatePickerFor(etToDate));
+
+        TextWatcher periodWatcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (!datesManuallyEdited) {
+                    int m = parseInteger(etInvoiceMonth.getText() != null ? etInvoiceMonth.getText().toString() : "", 0);
+                    int y = parseInteger(etInvoiceYear.getText() != null ? etInvoiceYear.getText().toString() : "", 0);
+                    setDefaultDateRangeForPeriod(m, y);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) { }
+        };
+        etInvoiceMonth.addTextChangedListener(periodWatcher);
+        etInvoiceYear.addTextChangedListener(periodWatcher);
 
         TextWatcher realTimeWatcher = new TextWatcher() {
             @Override
@@ -217,15 +304,12 @@ public class CreateInvoiceActivity extends AppCompatActivity {
 
     private void setupInitialIndices() {
         if (latestInvoice != null) {
-            // Tự động lấy chỉ số điện/nước mới của hóa đơn tháng trước làm chỉ số cũ
             etOldElec.setText(String.valueOf(latestInvoice.getNewElec()));
             etOldWater.setText(String.valueOf(latestInvoice.getNewWater()));
 
-            // Gợi ý số mới = số cũ để người dùng nhập tiếp
             etNewElec.setText(String.valueOf(latestInvoice.getNewElec()));
             etNewWater.setText(String.valueOf(latestInvoice.getNewWater()));
 
-            // Tính toán tháng tiếp theo nếu cùng năm
             int nextMonth = latestInvoice.getMonth() + 1;
             int nextYear = latestInvoice.getYear();
             if (nextMonth > 12) {
@@ -234,6 +318,7 @@ public class CreateInvoiceActivity extends AppCompatActivity {
             }
             etInvoiceMonth.setText(String.valueOf(nextMonth));
             etInvoiceYear.setText(String.valueOf(nextYear));
+            setDefaultDateRangeForPeriod(nextMonth, nextYear);
         } else {
             etOldElec.setText("0");
             etOldWater.setText("0");
@@ -283,6 +368,8 @@ public class CreateInvoiceActivity extends AppCompatActivity {
 
         String monthStr = etInvoiceMonth.getText() != null ? etInvoiceMonth.getText().toString().trim() : "";
         String yearStr = etInvoiceYear.getText() != null ? etInvoiceYear.getText().toString().trim() : "";
+        String fromDateStr = etFromDate.getText() != null ? etFromDate.getText().toString().trim() : "";
+        String toDateStr = etToDate.getText() != null ? etToDate.getText().toString().trim() : "";
         String oldElecStr = etOldElec.getText() != null ? etOldElec.getText().toString().trim() : "";
         String newElecStr = etNewElec.getText() != null ? etNewElec.getText().toString().trim() : "";
         String oldWaterStr = etOldWater.getText() != null ? etOldWater.getText().toString().trim() : "";
@@ -300,6 +387,16 @@ public class CreateInvoiceActivity extends AppCompatActivity {
         if (year < 2020 || year > 2100) {
             etInvoiceYear.setError("Năm không hợp lệ");
             etInvoiceYear.requestFocus();
+            return;
+        }
+
+        if (TextUtils.isEmpty(fromDateStr)) {
+            Toast.makeText(this, "Vui lòng chọn ngày bắt đầu kỳ thanh toán!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (TextUtils.isEmpty(toDateStr)) {
+            Toast.makeText(this, "Vui lòng chọn ngày kết thúc kỳ thanh toán!", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -387,18 +484,20 @@ public class CreateInvoiceActivity extends AppCompatActivity {
                     serviceFixed,
                     roomPrice,
                     totalAmount,
-                    false, // isPaid
+                    false,
                     0L,
                     System.currentTimeMillis()
             );
             invoice.setId(newInvoiceId);
             invoice.setContractId(activeContract != null ? activeContract.getId() : 0L);
             invoice.setTenantId(activeContract != null ? activeContract.getTenantId() : 0L);
+            invoice.setBillingFromDate(fromDateStr);
+            invoice.setBillingToDate(toDateStr);
 
             long invoiceId = db.invoiceDao().insert(invoice);
             FirestoreSyncManager.getInstance(CreateInvoiceActivity.this).syncInvoice(invoice);
 
-            // Gửi thông báo real-time tới TẤT CẢ khách thuê đang ở trong phòng
+            // Send real-time notification to all tenants in room with billing date range
             Set<Long> targetTenantIds = new HashSet<>();
             List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
             if (tenants != null) {
@@ -414,7 +513,9 @@ public class CreateInvoiceActivity extends AppCompatActivity {
 
             if (!targetTenantIds.isEmpty()) {
                 String notifTitle = "Hóa đơn tiền phòng T" + month + "/" + year;
-                String notifMsg = "Phòng " + room.getRoomNumber() + " có hóa đơn mới tổng cộng " + df.format(totalAmount) + " đ. Bấm để xem mã VietQR thanh toán.";
+                String notifMsg = "Phòng " + room.getRoomNumber()
+                        + " (Kỳ thanh toán: Từ " + fromDateStr + " đến " + toDateStr + ")"
+                        + " có hóa đơn mới tổng cộng " + df.format(totalAmount) + " đ. Bấm để xem mã VietQR thanh toán.";
                 for (Long targetTenantId : targetTenantIds) {
                     FirestoreSyncManager.getInstance(CreateInvoiceActivity.this)
                             .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "NEW_INVOICE");
