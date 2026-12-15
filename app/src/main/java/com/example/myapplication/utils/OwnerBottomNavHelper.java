@@ -41,7 +41,7 @@ public final class OwnerBottomNavHelper {
         long ownerId = sessionManager.getUserId();
         if (ownerId > 0) {
             AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                int unreadCount = AppDatabase.getInstance(activity).notificationDao().getUnreadCountByUser(ownerId);
+                int unreadCount = AppDatabase.getInstance(activity).notificationDao().getUnreadCountForOwner(ownerId);
                 activity.runOnUiThread(() -> updateNotificationBadge(activity, unreadCount));
             });
         }

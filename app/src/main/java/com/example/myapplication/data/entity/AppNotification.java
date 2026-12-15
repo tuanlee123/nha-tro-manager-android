@@ -3,17 +3,23 @@ package com.example.myapplication.data.entity;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
+import com.google.firebase.firestore.PropertyName;
+
 @Entity(tableName = "notifications")
 public class AppNotification {
     @PrimaryKey
     private long id;
     private long targetUserId;
     private long roomId;
+    private long ownerId;
+    private String targetRole; // "OWNER" or "TENANT"
     private long invoiceId;
     private String title;
     private String message;
     private String type; // "NEW_INVOICE", "INVOICE_PAID", "CONTRACT_REMINDER"
     private long createdAt;
+
+    @PropertyName("isRead")
     private boolean isRead;
 
     public AppNotification() {
@@ -40,6 +46,22 @@ public class AppNotification {
         this.type = type;
         this.createdAt = createdAt;
         this.isRead = isRead;
+    }
+
+    public long getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(long ownerId) {
+        this.ownerId = ownerId;
+    }
+
+    public String getTargetRole() {
+        return targetRole;
+    }
+
+    public void setTargetRole(String targetRole) {
+        this.targetRole = targetRole;
     }
 
     public long getId() {
@@ -106,10 +128,12 @@ public class AppNotification {
         this.createdAt = createdAt;
     }
 
+    @PropertyName("isRead")
     public boolean isRead() {
         return isRead;
     }
 
+    @PropertyName("isRead")
     public void setRead(boolean read) {
         isRead = read;
     }

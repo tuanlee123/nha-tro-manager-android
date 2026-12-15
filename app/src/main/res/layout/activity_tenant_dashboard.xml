@@ -37,8 +37,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:layout_alignParentStart="true"
-                        android:layout_toStartOf="@id/layoutHeaderActions">
+                        android:layout_alignParentStart="true">
 
                         <TextView
                             android:id="@+id/tvHelloTenant"
@@ -58,46 +57,6 @@
                             android:textColor="@color/text_secondary"
                             android:textSize="13sp" />
                     </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/layoutHeaderActions"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnLeaveRoom"
-                            style="@style/Widget.MaterialComponents.Button"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:text="@string/btn_leave_room"
-                            android:textSize="11sp"
-                            android:textColor="@color/white"
-                            app:backgroundTint="@color/red_danger"
-                            app:cornerRadius="8dp"
-                            android:paddingStart="8dp"
-                            android:paddingEnd="8dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnLogout"
-                            style="@style/Widget.MaterialComponents.Button"
-                            android:layout_width="wrap_content"
-                            android:layout_height="36dp"
-                            android:layout_marginStart="6dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:text="@string/btn_logout"
-                            android:textSize="11sp"
-                            android:textColor="@color/white"
-                            app:backgroundTint="@color/red_danger"
-                            app:cornerRadius="8dp"
-                            android:paddingStart="8dp"
-                            android:paddingEnd="8dp" />
-                    </LinearLayout>
-
                 </RelativeLayout>
 
             </LinearLayout>

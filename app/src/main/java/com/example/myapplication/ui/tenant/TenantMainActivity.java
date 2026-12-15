@@ -16,6 +16,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -30,8 +31,13 @@ import com.example.myapplication.data.entity.User;
 import com.example.myapplication.ui.auth.LoginActivity;
 import com.example.myapplication.ui.invoice.InvoiceDetailActivity;
 import com.example.myapplication.ui.invoice.InvoiceHistoryAdapter;
+import com.example.myapplication.ui.owner.NotificationAdapter;
 import com.example.myapplication.utils.SessionManager;
+import com.google.android.material.badge.BadgeDrawable;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
@@ -53,8 +59,12 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     // Header views
     private TextView tvHelloTenant;
     private TextView tvTenantBoardingHouse;
-    private MaterialButton btnLeaveRoomTenant;
-    private MaterialButton btnLogoutTenant;
+
+    // Bottom Navigation & Tabs
+    private BottomNavigationView bottomNavTenant;
+    private NestedScrollView layoutTabRooms;
+    private NestedScrollView layoutTabNotifications;
+    private NestedScrollView layoutTabAccount;
 
     // State 1: No room
     private LinearLayout layoutNoRoom;
@@ -76,13 +86,32 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     private TextView tvTenantUtilityRates;
     private TextView tvTenantBikeFee;
     private TextView tvTenantBikeCount;
-
-    // Card 1 extra: Join Date
     private TextView tvTenantJoinDate;
+    private MaterialButton btnLeaveRoomTenant;
 
-    // Card 3: Invoices
+    // Card 2: Invoices
     private TextView tvNoTenantInvoices;
     private RecyclerView rvTenantInvoices;
+
+    // Tab 2: Notifications
+    private MaterialButton btnMarkAllReadTenant;
+    private TextView tvEmptyTenantNotifications;
+    private RecyclerView rvTenantNotifications;
+    private NotificationAdapter notificationAdapter;
+    private final List<AppNotification> tenantNotifications = new ArrayList<>();
+
+    // Tab 3: Account & Change Password
+    private TextInputEditText etTenantFullName;
+    private TextInputEditText etTenantPhone;
+    private TextInputEditText etTenantIdCard;
+    private MaterialButton btnSaveTenantInfo;
+
+    private TextInputEditText etTenantOldPassword;
+    private TextInputEditText etTenantNewPassword;
+    private TextInputEditText etTenantConfirmPassword;
+    private MaterialButton btnChangePasswordTenant;
+
+    private MaterialButton btnLogoutTenant;
 
     private AppDatabase db;
     private SessionManager sessionManager;
@@ -95,7 +124,10 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
-    private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = this::loadTenantData;
+    private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = () -> {
+        loadTenantData();
+        loadNotificationsData();
+    };
 
     private final ActivityResultLauncher<ScanOptions> qrScannerLauncher =
             registerForActivityResult(new ScanContract(), result -> {
@@ -114,10 +146,12 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         sessionManager = new SessionManager(this);
 
         initViews();
-        setupRecyclerView();
+        setupRecyclerViews();
         setupListeners();
         checkNotificationPermission();
         loadTenantData();
+        loadNotificationsData();
+        loadAccountData();
     }
 
     private void checkNotificationPermission() {
@@ -152,13 +186,18 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     protected void onResume() {
         super.onResume();
         loadTenantData();
+        loadNotificationsData();
+        loadAccountData();
     }
 
     private void initViews() {
         tvHelloTenant = findViewById(R.id.tvHelloTenant);
         tvTenantBoardingHouse = findViewById(R.id.tvTenantBoardingHouse);
-        btnLeaveRoomTenant = findViewById(R.id.btnLeaveRoomTenant);
-        btnLogoutTenant = findViewById(R.id.btnLogoutTenant);
+
+        bottomNavTenant = findViewById(R.id.bottomNavTenant);
+        layoutTabRooms = findViewById(R.id.layoutTabRooms);
+        layoutTabNotifications = findViewById(R.id.layoutTabNotifications);
+        layoutTabAccount = findViewById(R.id.layoutTabAccount);
 
         layoutNoRoom = findViewById(R.id.layoutNoRoom);
         btnScanQrJoinRoom = findViewById(R.id.btnScanQrJoinRoom);
@@ -176,30 +215,48 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         tvTenantUtilityRates = findViewById(R.id.tvTenantUtilityRates);
         tvTenantBikeFee = findViewById(R.id.tvTenantBikeFee);
         tvTenantBikeCount = findViewById(R.id.tvTenantBikeCount);
+        btnLeaveRoomTenant = findViewById(R.id.btnLeaveRoomTenant);
 
         tvNoTenantInvoices = findViewById(R.id.tvNoTenantInvoices);
         rvTenantInvoices = findViewById(R.id.rvTenantInvoices);
+
+        // Tab 2 Notifications
+        btnMarkAllReadTenant = findViewById(R.id.btnMarkAllReadTenant);
+        tvEmptyTenantNotifications = findViewById(R.id.tvEmptyTenantNotifications);
+        rvTenantNotifications = findViewById(R.id.rvTenantNotifications);
+
+        // Tab 3 Account
+        etTenantFullName = findViewById(R.id.etTenantFullName);
+        etTenantPhone = findViewById(R.id.etTenantPhone);
+        etTenantIdCard = findViewById(R.id.etTenantIdCard);
+        btnSaveTenantInfo = findViewById(R.id.btnSaveTenantInfo);
+
+        etTenantOldPassword = findViewById(R.id.etTenantOldPassword);
+        etTenantNewPassword = findViewById(R.id.etTenantNewPassword);
+        etTenantConfirmPassword = findViewById(R.id.etTenantConfirmPassword);
+        btnChangePasswordTenant = findViewById(R.id.btnChangePasswordTenant);
+
+        btnLogoutTenant = findViewById(R.id.btnLogoutTenant);
 
         if (!TextUtils.isEmpty(sessionManager.getFullName())) {
             tvHelloTenant.setText("Xin chào, " + sessionManager.getFullName());
         }
     }
 
-    private void setupRecyclerView() {
+    private void setupRecyclerViews() {
         invoiceAdapter = new InvoiceHistoryAdapter(this, true);
         rvTenantInvoices.setLayoutManager(new LinearLayoutManager(this));
         rvTenantInvoices.setAdapter(invoiceAdapter);
+
+        notificationAdapter = new NotificationAdapter(this::onNotificationClicked);
+        rvTenantNotifications.setLayoutManager(new LinearLayoutManager(this));
+        rvTenantNotifications.setAdapter(notificationAdapter);
     }
 
     private void setupListeners() {
-        btnLogoutTenant.setOnClickListener(v -> {
-            FirestoreSyncManager.getInstance(TenantMainActivity.this).stopRealtimeSync();
-            FirestoreSyncManager.getInstance(TenantMainActivity.this).stopListeningNotifications();
-            sessionManager.logout();
-            Intent intent = new Intent(TenantMainActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
+        bottomNavTenant.setOnItemSelectedListener(item -> {
+            selectTab(item.getItemId());
+            return true;
         });
 
         btnLeaveRoomTenant.setOnClickListener(v -> confirmLeaveRoom());
@@ -223,6 +280,55 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         });
 
         btnCancelJoinRequest.setOnClickListener(v -> cancelJoinRoomRequest());
+
+        if (btnMarkAllReadTenant != null) {
+            btnMarkAllReadTenant.setOnClickListener(v -> markAllNotificationsAsReadTenant());
+        }
+
+        if (btnSaveTenantInfo != null) {
+            btnSaveTenantInfo.setOnClickListener(v -> saveTenantInfo());
+        }
+
+        if (btnChangePasswordTenant != null) {
+            btnChangePasswordTenant.setOnClickListener(v -> handleTenantChangePassword());
+        }
+
+        btnLogoutTenant.setOnClickListener(v -> {
+            FirestoreSyncManager.getInstance(TenantMainActivity.this).stopRealtimeSync();
+            FirestoreSyncManager.getInstance(TenantMainActivity.this).stopListeningNotifications();
+            sessionManager.logout();
+            Intent intent = new Intent(TenantMainActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+        });
+    }
+
+    private void selectTab(int itemId) {
+        int validTab = (itemId == R.id.nav_notifications || itemId == R.id.nav_account) ? itemId : R.id.nav_rooms;
+        layoutTabRooms.setVisibility(validTab == R.id.nav_rooms ? View.VISIBLE : View.GONE);
+        layoutTabNotifications.setVisibility(validTab == R.id.nav_notifications ? View.VISIBLE : View.GONE);
+        layoutTabAccount.setVisibility(validTab == R.id.nav_account ? View.VISIBLE : View.GONE);
+
+        if (validTab == R.id.nav_notifications) {
+            loadNotificationsData();
+        } else if (validTab == R.id.nav_account) {
+            loadAccountData();
+        }
+    }
+
+    private void updateNotificationBadge(int unreadCount) {
+        if (bottomNavTenant == null) return;
+        BadgeDrawable badge = bottomNavTenant.getOrCreateBadge(R.id.nav_notifications);
+        if (unreadCount > 0) {
+            badge.setVisible(true);
+            badge.setNumber(unreadCount);
+            badge.setBackgroundColor(ContextCompat.getColor(this, R.color.red_danger));
+            badge.setBadgeTextColor(ContextCompat.getColor(this, R.color.white));
+        } else {
+            badge.setVisible(false);
+            badge.clearNumber();
+        }
     }
 
     private void loadTenantData() {
@@ -258,7 +364,6 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         layoutNoRoom.setVisibility(View.GONE);
                         layoutPendingApproval.setVisibility(View.VISIBLE);
                         layoutHasRoom.setVisibility(View.GONE);
-                        btnLeaveRoomTenant.setVisibility(View.GONE);
                         tvPendingRoomStatus.setText("Đang chờ chủ trọ duyệt vào Phòng " + pendingRoomNum);
 
                         if (finalOwner != null && finalOwner.getBoardingHouseName() != null) {
@@ -276,7 +381,6 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         layoutNoRoom.setVisibility(View.VISIBLE);
                         layoutPendingApproval.setVisibility(View.GONE);
                         layoutHasRoom.setVisibility(View.GONE);
-                        btnLeaveRoomTenant.setVisibility(View.GONE);
 
                         if (owner != null && owner.getBoardingHouseName() != null) {
                             tvTenantBoardingHouse.setText(owner.getBoardingHouseName());
@@ -292,7 +396,6 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 List<User> roommates = db.userDao().getTenantsByRoom(roomId);
                 int occupantCount = (roommates != null && !roommates.isEmpty()) ? roommates.size() : 1;
 
-                // Cô lập hóa đơn theo hợp đồng hiện tại (khách mới không thấy hóa đơn của chủ/khách cũ)
                 List<Invoice> invoices = new ArrayList<>();
                 if (currentContract != null) {
                     List<Invoice> contractInvoices = db.invoiceDao().getInvoicesByContract(currentContract.getId());
@@ -303,7 +406,6 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                             seenIds.add(inv.getId());
                         }
                     }
-                    // Fallback cho hóa đơn cũ (contractId == 0) phát sinh trong thời gian hợp đồng hiện tại
                     List<Invoice> roomInvoices = db.invoiceDao().getInvoicesByRoom(roomId);
                     if (roomInvoices != null) {
                         for (Invoice inv : roomInvoices) {
@@ -335,7 +437,6 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                     layoutNoRoom.setVisibility(View.GONE);
                     layoutPendingApproval.setVisibility(View.GONE);
                     layoutHasRoom.setVisibility(View.VISIBLE);
-                    btnLeaveRoomTenant.setVisibility(View.VISIBLE);
 
                     if (finalOwner != null && finalOwner.getBoardingHouseName() != null) {
                         tvTenantBoardingHouse.setText(finalOwner.getBoardingHouseName());
@@ -385,6 +486,235 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         }
     }
 
+    private void loadNotificationsData() {
+        long tenantId = sessionManager.getUserId();
+        if (tenantId <= 0) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            User tenant = db.userDao().getUserById(tenantId);
+            List<AppNotification> notifs;
+            int unreadCount;
+            if (tenant != null && tenant.getRoomId() != null && tenant.getRoomId() > 0) {
+                notifs = db.notificationDao().getNotificationsForTenantWithRoom(tenantId, tenant.getRoomId(), tenant.getJoinedAt());
+                unreadCount = db.notificationDao().getUnreadCountForTenantWithRoom(tenantId, tenant.getRoomId(), tenant.getJoinedAt());
+            } else {
+                notifs = db.notificationDao().getNotificationsForTenantWithoutRoom(tenantId);
+                unreadCount = db.notificationDao().getUnreadCountForTenantWithoutRoom(tenantId);
+            }
+
+            runOnUiThread(() -> {
+                tenantNotifications.clear();
+                if (notifs != null) {
+                    tenantNotifications.addAll(notifs);
+                }
+                if (notificationAdapter != null) {
+                    notificationAdapter.setData(tenantNotifications);
+                }
+                updateNotificationBadge(unreadCount);
+
+                if (tvEmptyTenantNotifications != null && rvTenantNotifications != null) {
+                    if (tenantNotifications.isEmpty()) {
+                        tvEmptyTenantNotifications.setVisibility(View.VISIBLE);
+                        rvTenantNotifications.setVisibility(View.GONE);
+                    } else {
+                        tvEmptyTenantNotifications.setVisibility(View.GONE);
+                        rvTenantNotifications.setVisibility(View.VISIBLE);
+                    }
+                }
+            });
+        });
+    }
+
+    private void loadAccountData() {
+        long tenantId = sessionManager.getUserId();
+        if (tenantId <= 0) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            User user = db.userDao().getUserById(tenantId);
+            if (user != null) {
+                currentTenant = user;
+                runOnUiThread(() -> {
+                    if (etTenantFullName != null) etTenantFullName.setText(user.getFullName() != null ? user.getFullName() : "");
+                    if (etTenantPhone != null) etTenantPhone.setText(user.getPhone() != null ? user.getPhone() : "");
+                    if (etTenantIdCard != null) etTenantIdCard.setText(user.getIdCard() != null ? user.getIdCard() : "");
+                });
+            }
+        });
+    }
+
+    private void saveTenantInfo() {
+        if (etTenantFullName == null || etTenantPhone == null || etTenantIdCard == null) return;
+        String fullName = etTenantFullName.getText() != null ? etTenantFullName.getText().toString().trim() : "";
+        String phone = etTenantPhone.getText() != null ? etTenantPhone.getText().toString().trim() : "";
+        String idCard = etTenantIdCard.getText() != null ? etTenantIdCard.getText().toString().trim() : "";
+
+        if (TextUtils.isEmpty(fullName)) {
+            etTenantFullName.setError("Vui lòng nhập họ và tên");
+            etTenantFullName.requestFocus();
+            return;
+        }
+
+        if (TextUtils.isEmpty(phone)) {
+            etTenantPhone.setError("Vui lòng nhập số điện thoại");
+            etTenantPhone.requestFocus();
+            return;
+        }
+
+        long tenantId = sessionManager.getUserId();
+        if (tenantId <= 0) return;
+
+        if (btnSaveTenantInfo != null) btnSaveTenantInfo.setEnabled(false);
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            User user = db.userDao().getUserById(tenantId);
+            if (user != null) {
+                user.setFullName(fullName);
+                user.setPhone(phone);
+                user.setIdCard(idCard);
+                db.userDao().update(user);
+                FirestoreSyncManager.getInstance(TenantMainActivity.this).syncUser(user);
+
+                sessionManager.createLoginSession(
+                        user.getId(),
+                        user.getRole(),
+                        user.getRoomId(),
+                        user.getFullName(),
+                        user.getPhone()
+                );
+
+                runOnUiThread(() -> {
+                    if (btnSaveTenantInfo != null) btnSaveTenantInfo.setEnabled(true);
+                    tvHelloTenant.setText("Xin chào, " + fullName);
+                    Toast.makeText(TenantMainActivity.this, "Đã lưu thông tin tài khoản!", Toast.LENGTH_SHORT).show();
+                });
+            } else {
+                runOnUiThread(() -> {
+                    if (btnSaveTenantInfo != null) btnSaveTenantInfo.setEnabled(true);
+                });
+            }
+        });
+    }
+
+    private void handleTenantChangePassword() {
+        if (etTenantOldPassword == null || etTenantNewPassword == null || etTenantConfirmPassword == null) return;
+        String oldPass = etTenantOldPassword.getText() != null ? etTenantOldPassword.getText().toString().trim() : "";
+        String newPass = etTenantNewPassword.getText() != null ? etTenantNewPassword.getText().toString().trim() : "";
+        String confirmPass = etTenantConfirmPassword.getText() != null ? etTenantConfirmPassword.getText().toString().trim() : "";
+
+        long tenantId = sessionManager.getUserId();
+        if (tenantId <= 0) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            User user = db.userDao().getUserById(tenantId);
+            if (user == null) return;
+
+            final User finalUser = user;
+            runOnUiThread(() -> {
+                if (TextUtils.isEmpty(oldPass)) {
+                    etTenantOldPassword.setError("Vui lòng nhập mật khẩu cũ");
+                    etTenantOldPassword.requestFocus();
+                    return;
+                }
+
+                if (!oldPass.equals(finalUser.getPassword())) {
+                    etTenantOldPassword.setError("Mật khẩu cũ không chính xác");
+                    etTenantOldPassword.requestFocus();
+                    return;
+                }
+
+                if (TextUtils.isEmpty(newPass) || newPass.length() < 4) {
+                    etTenantNewPassword.setError("Mật khẩu mới tối thiểu 4 ký tự");
+                    etTenantNewPassword.requestFocus();
+                    return;
+                }
+
+                if (newPass.equals(oldPass)) {
+                    etTenantNewPassword.setError("Mật khẩu mới không được trùng với mật khẩu cũ");
+                    etTenantNewPassword.requestFocus();
+                    return;
+                }
+
+                if (!newPass.equals(confirmPass)) {
+                    etTenantConfirmPassword.setError("Mật khẩu xác nhận không khớp");
+                    etTenantConfirmPassword.requestFocus();
+                    return;
+                }
+
+                if (btnChangePasswordTenant != null) btnChangePasswordTenant.setEnabled(false);
+
+                AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                    finalUser.setPreviousPassword(oldPass);
+                    finalUser.setPassword(newPass);
+                    db.userDao().update(finalUser);
+                    FirestoreSyncManager.getInstance(TenantMainActivity.this).syncUser(finalUser);
+
+                    runOnUiThread(() -> {
+                        if (btnChangePasswordTenant != null) btnChangePasswordTenant.setEnabled(true);
+                        etTenantOldPassword.setText("");
+                        etTenantNewPassword.setText("");
+                        etTenantConfirmPassword.setText("");
+                        Toast.makeText(TenantMainActivity.this, "Đổi mật khẩu thành công!", Toast.LENGTH_SHORT).show();
+                    });
+                });
+            });
+        });
+    }
+
+    private void markAllNotificationsAsReadTenant() {
+        long tenantId = sessionManager.getUserId();
+        if (tenantId <= 0) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            User tenant = db.userDao().getUserById(tenantId);
+            if (tenant != null && tenant.getRoomId() != null && tenant.getRoomId() > 0) {
+                db.notificationDao().markAllAsReadForTenantWithRoom(tenantId, tenant.getRoomId(), tenant.getJoinedAt());
+            } else {
+                db.notificationDao().markAllAsReadForTenantWithoutRoom(tenantId);
+            }
+            FirebaseFirestore.getInstance().collection("notifications")
+                    .whereEqualTo("targetUserId", tenantId)
+                    .get()
+                    .addOnSuccessListener(snapshots -> {
+                        if (snapshots != null) {
+                            for (DocumentSnapshot doc : snapshots.getDocuments()) {
+                                doc.getReference().update("isRead", true, "read", true);
+                            }
+                        }
+                    });
+
+            runOnUiThread(() -> {
+                loadNotificationsData();
+                Toast.makeText(TenantMainActivity.this, "Đã đánh dấu tất cả thông báo là đã đọc", Toast.LENGTH_SHORT).show();
+            });
+        });
+    }
+
+    private void onNotificationClicked(AppNotification notification) {
+        if (notification == null) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            notification.setRead(true);
+            db.notificationDao().insertOrUpdate(notification);
+
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("isRead", true);
+            updates.put("read", true);
+            FirebaseFirestore.getInstance()
+                    .collection("notifications")
+                    .document(String.valueOf(notification.getId()))
+                    .update(updates);
+
+            runOnUiThread(() -> {
+                loadNotificationsData();
+                if (notification.getInvoiceId() > 0) {
+                    Intent intent = new Intent(TenantMainActivity.this, InvoiceDetailActivity.class);
+                    intent.putExtra(InvoiceDetailActivity.EXTRA_INVOICE_ID, notification.getInvoiceId());
+                    startActivity(intent);
+                }
+            });
+        });
+    }
+
     private void handleJoinWithToken(String token) {
         if (TextUtils.isEmpty(token)) return;
 
@@ -403,7 +733,6 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 return;
             }
 
-            // Fallback: check directly from Firestore if not yet synced locally
             FirebaseFirestore.getInstance().collection("rooms")
                     .whereEqualTo("qrJoinToken", token)
                     .limit(1)
@@ -420,7 +749,6 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                                 runOnUiThread(() -> checkAndProcessRoom(r));
                             });
                         } else {
-                            // Try by roomNumber
                             FirebaseFirestore.getInstance().collection("rooms")
                                     .whereEqualTo("roomNumber", token)
                                     .limit(1)
@@ -494,7 +822,6 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 return;
             }
 
-            // Kiểm tra phòng đã có người khác đang chờ duyệt hay chưa (local)
             User localPending = db.userDao().getPendingTenantByRoomId(room.getId());
             if (localPending != null && localPending.getId() != currentUserId) {
                 runOnUiThread(() -> new AlertDialog.Builder(TenantMainActivity.this)
@@ -505,14 +832,13 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 return;
             }
 
-            // Double check Firestore for current occupants and pending requests across devices
             FirebaseFirestore.getInstance().collection("users")
                     .whereEqualTo("roomId", room.getId())
                     .get()
                     .addOnSuccessListener(occSnap -> {
                         int remoteCount = 0;
                         if (occSnap != null && !occSnap.isEmpty()) {
-                            for (com.google.firebase.firestore.DocumentSnapshot doc : occSnap.getDocuments()) {
+                            for (DocumentSnapshot doc : occSnap.getDocuments()) {
                                 User occUser = doc.toObject(User.class);
                                 if (occUser != null) {
                                     remoteCount++;
@@ -608,6 +934,9 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         now,
                         false
                 );
+                notif.setTargetRole("OWNER");
+                notif.setOwnerId(targetOwnerId);
+                notif.setTargetUserId(targetOwnerId);
                 db.notificationDao().insertOrUpdate(notif);
                 FirestoreSyncManager.getInstance(TenantMainActivity.this).syncNotification(notif);
             }
@@ -652,21 +981,19 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         User user = db.userDao().getUserById(userId);
                         if (user != null) {
                             user.setRoomId(null);
+                            user.setJoinedAt(0L);
                             db.userDao().update(user);
                             FirestoreSyncManager.getInstance(TenantMainActivity.this).syncUser(user);
                         }
 
-                        // Kiểm tra xem trong phòng còn người ở ghép nào không
                         List<User> remainingTenants = db.userDao().getTenantsByRoom(currentRoom.getId());
                         if (remainingTenants != null && !remainingTenants.isEmpty()) {
-                            // Vẫn còn bạn cùng phòng -> giữ nguyên trạng thái DANG_THUE và hợp đồng đang hoạt động
                             if (currentContract != null && currentContract.getTenantId() == userId) {
                                 currentContract.setTenantId(remainingTenants.get(0).getId());
                                 db.contractDao().update(currentContract);
                                 FirestoreSyncManager.getInstance(TenantMainActivity.this).syncContract(currentContract);
                             }
                         } else {
-                            // Không còn ai trong phòng -> trả phòng về TRONG, đổi QR token mới và kết thúc hợp đồng
                             String cleanNum = currentRoom.getRoomNumber().replaceAll("[^a-zA-Z0-9]", "");
                             String newToken = "JOIN" + cleanNum + "_" + (1000 + new Random().nextInt(9000));
                             currentRoom.setStatus("TRONG");
@@ -708,6 +1035,9 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                                     now,
                                     false
                             );
+                            notif.setTargetRole("OWNER");
+                            notif.setOwnerId(ownerId);
+                            notif.setTargetUserId(ownerId);
                             db.notificationDao().insertOrUpdate(notif);
                             FirestoreSyncManager.getInstance(TenantMainActivity.this).syncNotification(notif);
                         }

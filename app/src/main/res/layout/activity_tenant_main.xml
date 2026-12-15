@@ -18,7 +18,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
-            android:layout_toStartOf="@id/layoutHeaderActions"
             android:orientation="vertical">
 
             <TextView
@@ -40,282 +39,64 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/layoutHeaderActions"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLeaveRoomTenant"
-                style="@style/Widget.MaterialComponents.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="6dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Rời phòng"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                app:backgroundTint="@color/red_danger"
-                app:cornerRadius="8dp"
-                android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnLogoutTenant"
-                style="@style/Widget.MaterialComponents.Button"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Đăng xuất"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                app:backgroundTint="@color/red_danger"
-                app:cornerRadius="8dp" />
-        </LinearLayout>
     </RelativeLayout>
 
-    <androidx.core.widget.NestedScrollView
+    <!-- Main Content Tabs Container -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fillViewport="true">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <LinearLayout
+        <!-- TAB 1: PHÒNG (layoutTabRooms) -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/layoutTabRooms"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="visible">
 
-            <!-- ============================================== -->
-            <!-- STATE 1: KHÁCH THUÊ CHƯA CÓ PHÒNG (layoutNoRoom) -->
-            <!-- ============================================== -->
             <LinearLayout
-                android:id="@+id/layoutNoRoom"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:visibility="gone">
+                android:padding="16dp">
 
-                <com.google.android.material.card.MaterialCardView
+                <!-- STATE 1: KHÁCH THUÊ CHƯA CÓ PHÒNG (layoutNoRoom) -->
+                <LinearLayout
+                    android:id="@+id/layoutNoRoom"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/card_bg"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="2dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
-                    <LinearLayout
+                    <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="24dp">
+                        app:cardBackgroundColor="@color/card_bg"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="2dp"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp">
 
-                        <ImageView
-                            android:layout_width="72dp"
-                            android:layout_height="72dp"
-                            android:contentDescription="Chưa có phòng"
-                            android:src="@android:drawable/ic_menu_crop"
-                            app:tint="@color/blue_primary" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            android:text="Bạn chưa có phòng trọ"
-                            android:textColor="@color/black"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:gravity="center"
-                            android:lineSpacingExtra="4dp"
-                            android:text="Hãy yêu cầu Chủ trọ cung cấp mã QR nhận phòng của bạn, sau đó bấm nút bên dưới để quét camera nhận phòng ngay tức thì."
-                            android:textColor="@color/gray_text"
-                            android:textSize="14sp" />
-
-                        <!-- BIG SCAN QR BUTTON -->
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnScanQrJoinRoom"
-                            android:layout_width="wrap_content"
-                            android:layout_height="50dp"
-                            android:layout_marginTop="20dp"
-                            android:layout_gravity="center_horizontal"
-                            android:minWidth="180dp"
-                            android:paddingStart="24dp"
-                            android:paddingEnd="24dp"
-                            android:gravity="center"
-                            android:text="QUÉT MÃ QR NHẬN PHÒNG"
-                            android:textColor="@color/white"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/blue_primary"
-                            app:cornerRadius="12dp" />
-
-                        <!-- Manual Token Section -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="20dp"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:hint="Nhập mã phòng do chủ trọ cung cấp"
-                                app:boxBackgroundColor="@color/white"
-                                app:boxStrokeColor="@color/box_stroke_selector">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/etManualToken"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="textCapCharacters"
-                                    android:textColor="@color/black"
-                                    android:textSize="14sp" />
-                            </com.google.android.material.textfield.TextInputLayout>
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnJoinWithManualToken"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="56dp"
-                                android:layout_marginStart="8dp"
-                                android:text="Nhận"
-                                android:textColor="@color/blue_primary"
-                                app:backgroundTint="@color/white"
-                                app:cornerRadius="8dp"
-                                app:strokeColor="@color/blue_primary"
-                                app:strokeWidth="1dp" />
-                        </LinearLayout>
-
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-            </LinearLayout>
-
-            <!-- ============================================== -->
-            <!-- STATE 1B: ĐANG CHỜ CHỦ TRỌ DUYỆT (layoutPendingApproval) -->
-            <!-- ============================================== -->
-            <LinearLayout
-                android:id="@+id/layoutPendingApproval"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/card_bg"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="2dp"
-                    app:strokeColor="@color/gray_border"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="24dp">
-
-                        <ImageView
-                            android:layout_width="64dp"
-                            android:layout_height="64dp"
-                            android:contentDescription="Đang chờ duyệt"
-                            android:src="@android:drawable/ic_popup_reminder"
-                            app:tint="@color/blue_primary" />
-
-                        <TextView
-                            android:id="@+id/tvPendingRoomStatus"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
                             android:gravity="center"
-                            android:text="Đang chờ chủ trọ duyệt vào Phòng 101"
-                            android:textColor="@color/black"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical"
+                            android:padding="24dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:gravity="center"
-                            android:lineSpacingExtra="4dp"
-                            android:text="Yêu cầu nhận phòng của bạn đã được gửi tới chủ trọ. Màn hình sẽ tự động cập nhật ngay khi chủ trọ xác nhận."
-                            android:textColor="@color/gray_text"
-                            android:textSize="14sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnCancelJoinRequest"
-                            style="@style/Widget.MaterialComponents.Button"
-                            android:layout_width="wrap_content"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="20dp"
-                            android:layout_gravity="center_horizontal"
-                            android:minWidth="180dp"
-                            android:paddingStart="24dp"
-                            android:paddingEnd="24dp"
-                            android:gravity="center"
-                            android:text="HỦY YÊU CẦU"
-                            android:textColor="@color/white"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/red_danger"
-                            app:cornerRadius="12dp" />
-
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-            </LinearLayout>
-
-            <!-- ============================================== -->
-            <!-- STATE 2: KHÁCH THUÊ ĐÃ CÓ PHÒNG (layoutHasRoom) -->
-            <!-- ============================================== -->
-            <LinearLayout
-                android:id="@+id/layoutHasRoom"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="visible">
-
-                <!-- CARD 1: THÔNG TIN PHÒNG -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/card_bg"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="2dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <RelativeLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content">
+                            <ImageView
+                                android:layout_width="72dp"
+                                android:layout_height="72dp"
+                                android:contentDescription="Chưa có phòng"
+                                android:src="@android:drawable/ic_menu_crop"
+                                app:tint="@color/blue_primary" />
 
                             <TextView
-                                android:id="@+id/tvTenantRoomNumber"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Phòng 101"
+                                android:layout_marginTop="16dp"
+                                android:text="Bạn chưa có phòng trọ"
                                 android:textColor="@color/black"
                                 android:textSize="18sp"
                                 android:textStyle="bold" />
@@ -323,104 +104,445 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_alignParentEnd="true"
-                                android:background="@drawable/bg_badge_paid"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="4dp"
-                                android:text="ĐANG Ở"
-                                android:textColor="@color/black"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-                        </RelativeLayout>
+                                android:layout_marginTop="8dp"
+                                android:gravity="center"
+                                android:lineSpacingExtra="4dp"
+                                android:text="Hãy yêu cầu Chủ trọ cung cấp mã QR nhận phòng của bạn, sau đó bấm nút bên dưới để quét camera nhận phòng ngay tức thì."
+                                android:textColor="@color/gray_text"
+                                android:textSize="14sp" />
 
-                        <TextView
-                            android:id="@+id/tvTenantRoomPrice"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Giá thuê cơ bản: 2,500,000 đ/tháng"
-                            android:textColor="@color/black"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            <!-- BIG SCAN QR BUTTON -->
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnScanQrJoinRoom"
+                                android:layout_width="wrap_content"
+                                android:layout_height="50dp"
+                                android:layout_gravity="center_horizontal"
+                                android:layout_marginTop="20dp"
+                                android:gravity="center"
+                                android:minWidth="180dp"
+                                android:paddingStart="24dp"
+                                android:paddingEnd="24dp"
+                                android:text="QUÉT MÃ QR NHẬN PHÒNG"
+                                android:textColor="@color/white"
+                                android:textSize="14sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/blue_primary"
+                                app:cornerRadius="12dp" />
+
+                            <!-- Manual Token Section -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="20dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.textfield.TextInputLayout
+                                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:hint="Nhập mã phòng do chủ trọ cung cấp"
+                                    app:boxBackgroundColor="@color/white"
+                                    app:boxStrokeColor="@color/box_stroke_selector">
+
+                                    <com.google.android.material.textfield.TextInputEditText
+                                        android:id="@+id/etManualToken"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:inputType="textCapCharacters"
+                                        android:textColor="@color/black"
+                                        android:textSize="14sp" />
+                                </com.google.android.material.textfield.TextInputLayout>
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnJoinWithManualToken"
+                                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="56dp"
+                                    android:layout_marginStart="8dp"
+                                    android:text="Nhận"
+                                    android:textColor="@color/blue_primary"
+                                    app:backgroundTint="@color/white"
+                                    app:cornerRadius="8dp"
+                                    app:strokeColor="@color/blue_primary"
+                                    app:strokeWidth="1dp" />
+                            </LinearLayout>
+
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                </LinearLayout>
+
+                <!-- STATE 1B: ĐANG CHỜ CHỦ TRỌ DUYỆT (layoutPendingApproval) -->
+                <LinearLayout
+                    android:id="@+id/layoutPendingApproval"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:cardBackgroundColor="@color/card_bg"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="2dp"
+                        app:strokeColor="@color/gray_border"
+                        app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:orientation="horizontal">
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="24dp">
+
+                            <ImageView
+                                android:layout_width="64dp"
+                                android:layout_height="64dp"
+                                android:contentDescription="Đang chờ duyệt"
+                                android:src="@android:drawable/ic_popup_reminder"
+                                app:tint="@color/blue_primary" />
 
                             <TextView
+                                android:id="@+id/tvPendingRoomStatus"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Ngày vào phòng: "
-                                android:textColor="@color/gray_text"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tvTenantJoinDate"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="01/01/2026"
+                                android:layout_marginTop="16dp"
+                                android:gravity="center"
+                                android:text="Đang chờ chủ trọ duyệt vào Phòng 101"
                                 android:textColor="@color/black"
-                                android:textSize="13sp"
+                                android:textSize="17sp"
                                 android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:gravity="center"
+                                android:lineSpacingExtra="4dp"
+                                android:text="Yêu cầu nhận phòng của bạn đã được gửi tới chủ trọ. Màn hình sẽ tự động cập nhật ngay khi chủ trọ xác nhận."
+                                android:textColor="@color/gray_text"
+                                android:textSize="14sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnCancelJoinRequest"
+                                style="@style/Widget.MaterialComponents.Button"
+                                android:layout_width="wrap_content"
+                                android:layout_height="48dp"
+                                android:layout_gravity="center_horizontal"
+                                android:layout_marginTop="20dp"
+                                android:gravity="center"
+                                android:minWidth="180dp"
+                                android:paddingStart="24dp"
+                                android:paddingEnd="24dp"
+                                android:text="HỦY YÊU CẦU"
+                                android:textColor="@color/white"
+                                android:textSize="14sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/red_danger"
+                                app:cornerRadius="12dp" />
+
                         </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginVertical="10dp"
-                            android:background="@color/divider" />
+                </LinearLayout>
 
-                        <!-- Utility rates -->
-                        <TextView
-                            android:id="@+id/tvTenantUtilityRates"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:lineSpacingExtra="3dp"
-                            android:text="Điện: 3,500 đ/kWh | Nước: 15,000 đ/khối\nWifi: 50,000 đ/tháng | Rác: 20,000 đ/tháng"
-                            android:textColor="@color/gray_text"
-                            android:textSize="13sp" />
+                <!-- STATE 2: KHÁCH THUÊ ĐÃ CÓ PHÒNG (layoutHasRoom) -->
+                <LinearLayout
+                    android:id="@+id/layoutHasRoom"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="visible">
 
-                        <!-- Bike registration -->
+                    <!-- CARD 1: THÔNG TIN PHÒNG -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:cardBackgroundColor="@color/card_bg"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="2dp"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp">
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <RelativeLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+
+                                <TextView
+                                    android:id="@+id/tvTenantRoomNumber"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Phòng 101"
+                                    android:textColor="@color/black"
+                                    android:textSize="18sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_alignParentEnd="true"
+                                    android:background="@drawable/bg_badge_paid"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="4dp"
+                                    android:text="ĐANG Ở"
+                                    android:textColor="@color/black"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+                            </RelativeLayout>
 
                             <TextView
-                                android:id="@+id/tvTenantBikeFee"
-                                android:layout_width="0dp"
+                                android:id="@+id/tvTenantRoomPrice"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="Phí xe: 100,000 đ/xe/tháng"
+                                android:layout_marginTop="4dp"
+                                android:text="Giá thuê cơ bản: 2,500,000 đ/tháng"
+                                android:textColor="@color/black"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Ngày vào phòng: "
+                                    android:textColor="@color/gray_text"
+                                    android:textSize="13sp" />
+
+                                <TextView
+                                    android:id="@+id/tvTenantJoinDate"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="01/01/2026"
+                                    android:textColor="@color/black"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginVertical="10dp"
+                                android:background="@color/divider" />
+
+                            <!-- Utility rates -->
+                            <TextView
+                                android:id="@+id/tvTenantUtilityRates"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:lineSpacingExtra="3dp"
+                                android:text="Điện: 3,500 đ/kWh | Nước: 15,000 đ/khối\nWifi: 50,000 đ/tháng | Rác: 20,000 đ/tháng"
                                 android:textColor="@color/gray_text"
                                 android:textSize="13sp" />
 
+                            <!-- Bike registration -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tvTenantBikeFee"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Phí xe: 100,000 đ/xe/tháng"
+                                    android:textColor="@color/gray_text"
+                                    android:textSize="13sp" />
+
+                                <TextView
+                                    android:id="@+id/tvTenantBikeCount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@color/gray_bg"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="4dp"
+                                    android:text="1 xe đăng ký"
+                                    android:textColor="@color/black"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <!-- Red LEAVE ROOM Button inside Room Card -->
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnLeaveRoomTenant"
+                                style="@style/Widget.MaterialComponents.Button"
+                                android:layout_width="wrap_content"
+                                android:layout_height="44dp"
+                                android:layout_gravity="center_horizontal"
+                                android:layout_marginTop="16dp"
+                                android:gravity="center"
+                                android:minWidth="160dp"
+                                android:paddingStart="20dp"
+                                android:paddingEnd="20dp"
+                                android:text="RỜI PHÒNG"
+                                android:textColor="@color/white"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/red_danger"
+                                app:cornerRadius="10dp" />
+
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- CARD 2: DANH SÁCH HÓA ĐƠN CỦA PHÒNG BẠN -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="24dp"
+                        app:cardBackgroundColor="@color/card_bg"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="2dp"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
                             <TextView
-                                android:id="@+id/tvTenantBikeCount"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:background="@color/gray_bg"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="4dp"
-                                android:text="1 xe đăng ký"
-                                android:textColor="@color/black"
-                                android:textSize="13sp"
+                                android:text="HÓA ĐƠN CỦA PHÒNG BẠN"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
                                 android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Bấm vào hóa đơn để xem chi tiết &amp; quét mã VietQR thanh toán"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+
+                            <!-- Empty invoice message -->
+                            <TextView
+                                android:id="@+id/tvNoTenantInvoices"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="16dp"
+                                android:gravity="center"
+                                android:text="Phòng của bạn chưa có hóa đơn nào."
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:visibility="gone" />
+
+                            <!-- Invoices RecyclerView -->
+                            <androidx.recyclerview.widget.RecyclerView
+                                android:id="@+id/rvTenantInvoices"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:nestedScrollingEnabled="false" />
+
                         </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
-                <!-- CARD 3: DANH SÁCH HÓA ĐƠN & VIETQR -->
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- TAB 2: THÔNG BÁO (layoutTabNotifications) -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/layoutTabNotifications"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:layout_centerVertical="true"
+                        android:text="THÔNG BÁO"
+                        android:textColor="@color/black"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnMarkAllReadTenant"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Đánh dấu tất cả đã đọc"
+                        android:textColor="@color/blue_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </RelativeLayout>
+
+                <TextView
+                    android:id="@+id/tvEmptyTenantNotifications"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="32dp"
+                    android:gravity="center"
+                    android:text="Bạn chưa có thông báo nào."
+                    android:textColor="@color/gray_text"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvTenantNotifications"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false" />
+
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <!-- TAB 3: TÀI KHOẢN (layoutTabAccount) -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/layoutTabAccount"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <!-- CARD 1: THÔNG TIN KHÁCH THUÊ -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:layout_marginBottom="24dp"
                     app:cardBackgroundColor="@color/card_bg"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="2dp"
@@ -436,45 +558,231 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="HÓA ĐƠN CỦA PHÒNG BẠN"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
+                            android:text="THÔNG TIN KHÁCH THUÊ"
+                            android:textColor="@color/black"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="Bấm vào hóa đơn để xem chi tiết &amp; quét mã VietQR thanh toán"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
-
-                        <!-- Empty invoice message -->
-                        <TextView
-                            android:id="@+id/tvNoTenantInvoices"
+                        <!-- 1. Họ và tên -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp"
-                            android:gravity="center"
-                            android:text="Phòng của bạn chưa có hóa đơn nào."
-                            android:textColor="@color/text_secondary"
-                            android:textSize="13sp"
-                            android:visibility="gone" />
+                            android:layout_marginTop="14dp"
+                            android:hint="Họ và tên (*)"
+                            app:boxBackgroundColor="@color/white"
+                            app:boxStrokeColor="@color/box_stroke_selector">
 
-                        <!-- Invoices RecyclerView -->
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/rvTenantInvoices"
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etTenantFullName"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPersonName"
+                                android:textColor="@color/black" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 2. Số điện thoại -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:nestedScrollingEnabled="false" />
+                            android:hint="Số điện thoại (*)"
+                            app:boxBackgroundColor="@color/white"
+                            app:boxStrokeColor="@color/box_stroke_selector">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etTenantPhone"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="phone"
+                                android:textColor="@color/black" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 3. Số CCCD / CMND -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:hint="Số CCCD / CMND (*)"
+                            app:boxBackgroundColor="@color/white"
+                            app:boxStrokeColor="@color/box_stroke_selector">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etTenantIdCard"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="number"
+                                android:textColor="@color/black" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- Nút LƯU THÔNG TIN -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSaveTenantInfo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="16dp"
+                            android:gravity="center"
+                            android:minWidth="180dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:text="LƯU THÔNG TIN"
+                            android:textColor="@color/white"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/blue_primary"
+                            app:cornerRadius="10dp" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-            </LinearLayout>
+                <!-- CARD 2: THAY ĐỔI MẬT KHẨU -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/card_bg"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/card_stroke"
+                    app:strokeWidth="1dp">
 
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="THAY ĐỔI MẬT KHẨU"
+                            android:textColor="@color/black"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <!-- Mật khẩu cũ -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:hint="Mật khẩu cũ (*)"
+                            app:boxBackgroundColor="@color/white"
+                            app:boxStrokeColor="@color/box_stroke_selector"
+                            app:passwordToggleEnabled="true">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etTenantOldPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPassword"
+                                android:textColor="@color/black" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- Mật khẩu mới -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:hint="Mật khẩu mới (*)"
+                            app:boxBackgroundColor="@color/white"
+                            app:boxStrokeColor="@color/box_stroke_selector"
+                            app:passwordToggleEnabled="true">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etTenantNewPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPassword"
+                                android:textColor="@color/black" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- Xác nhận mật khẩu mới -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:hint="Xác nhận mật khẩu mới (*)"
+                            app:boxBackgroundColor="@color/white"
+                            app:boxStrokeColor="@color/box_stroke_selector"
+                            app:passwordToggleEnabled="true">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etTenantConfirmPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPassword"
+                                android:textColor="@color/black" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- Nút THAY ĐỔI -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnChangePasswordTenant"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="16dp"
+                            android:gravity="center"
+                            android:minWidth="180dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:text="THAY ĐỔI"
+                            android:textColor="@color/white"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/blue_primary"
+                            app:cornerRadius="10dp" />
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Logout Button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLogoutTenant"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="18dp"
+                    android:layout_marginBottom="16dp"
+                    android:gravity="center"
+                    android:minWidth="180dp"
+                    android:paddingStart="24dp"
+                    android:paddingEnd="24dp"
+                    android:text="ĐĂNG XUẤT"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/red_danger"
+                    app:cornerRadius="10dp" />
+
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+    </FrameLayout>
+
+    <!-- Bottom Navigation 3 Tab cho Khách thuê -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNavTenant"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="64dp"
+        android:background="@color/card_bg"
+        app:elevation="8dp"
+        app:itemActiveIndicatorStyle="@null"
+        app:itemIconSize="22dp"
+        app:itemIconTint="@color/bottom_nav_selector"
+        app:itemPaddingTop="4dp"
+        app:itemPaddingBottom="6dp"
+        app:itemRippleColor="@color/gray_bg"
+        app:itemTextAppearanceActive="@style/OwnerBottomNavTextStyle"
+        app:itemTextAppearanceInactive="@style/OwnerBottomNavTextStyle"
+        app:itemTextColor="@color/bottom_nav_selector"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/menu_tenant_bottom_nav" />
 
 </LinearLayout>

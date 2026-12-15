@@ -20,6 +20,8 @@ public class User {
     private String bankAccountName; // Owner bank account holder name
     private Long roomId; // Nullable, room ID tenant is currently staying in
     public Long pendingRoomId; // Nullable, room ID tenant is waiting for owner approval
+    private String previousPassword; // Previous password for history and verification
+    private long joinedAt; // Timestamp when tenant joined current room
 
     public User() {
     }
@@ -132,5 +134,21 @@ public class User {
 
     public void setPendingRoomId(Long pendingRoomId) {
         this.pendingRoomId = pendingRoomId;
+    }
+
+    public String getPreviousPassword() {
+        return previousPassword;
+    }
+
+    public void setPreviousPassword(String previousPassword) {
+        this.previousPassword = previousPassword;
+    }
+
+    public long getJoinedAt() {
+        return joinedAt;
+    }
+
+    public void setJoinedAt(long joinedAt) {
+        this.joinedAt = joinedAt;
     }
 }

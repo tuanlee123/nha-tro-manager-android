@@ -397,28 +397,13 @@ public class InvoiceDetailActivity extends AppCompatActivity {
 
                         // Gửi thông báo xác nhận thanh toán tới TẤT CẢ khách thuê trong phòng
                         if (room != null) {
-                            Set<Long> targetTenantIds = new HashSet<>();
-                            List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
-                            if (tenants != null) {
-                                for (User t : tenants) {
-                                    if (t.getId() > 0) targetTenantIds.add(t.getId());
-                                }
-                            }
-                            Contract c = db.contractDao().getActiveContractByRoom(room.getId());
-                            if (c != null && c.getTenantId() > 0) {
-                                targetTenantIds.add(c.getTenantId());
-                            }
-                            if (tenant != null && tenant.getId() > 0) {
-                                targetTenantIds.add(tenant.getId());
-                            }
-                            if (!targetTenantIds.isEmpty()) {
-                                String notifTitle = "Đã xác nhận thanh toán";
-                                String notifMsg = "Chủ trọ đã xác nhận thanh toán hóa đơn T" + invoice.getMonth() + "/" + invoice.getYear() + " của Phòng " + room.getRoomNumber() + ".";
-                                for (Long targetTenantId : targetTenantIds) {
-                                    FirestoreSyncManager.getInstance(InvoiceDetailActivity.this)
-                                            .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "INVOICE_PAID");
-                                }
-                            }
+                            long ownerId = (room != null && room.getOwnerId() > 0) ? room.getOwnerId()
+                                    : ((invoice != null && invoice.getOwnerId() > 0) ? invoice.getOwnerId()
+                                    : (owner != null ? owner.getId() : 0L));
+                            String notifTitle = "Đã xác nhận thanh toán";
+                            String notifMsg = "Chủ trọ đã xác nhận thanh toán hóa đơn T" + invoice.getMonth() + "/" + invoice.getYear() + " của Phòng " + room.getRoomNumber() + ".";
+                            FirestoreSyncManager.getInstance(InvoiceDetailActivity.this)
+                                    .sendNotificationToTenantRoom(room.getId(), ownerId, invoice.getId(), notifTitle, notifMsg, "INVOICE_PAID");
                         }
 
                         runOnUiThread(() -> {
@@ -436,27 +421,11 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private void handleRemindTenantPay() {
         if (invoice == null || room == null) return;
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            Set<Long> targetTenantIds = new HashSet<>();
-            List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
-            if (tenants != null) {
-                for (User t : tenants) {
-                    if (t.getId() > 0) targetTenantIds.add(t.getId());
-                }
-            }
-            Contract c = db.contractDao().getActiveContractByRoom(room.getId());
-            if (c != null && c.getTenantId() > 0) {
-                targetTenantIds.add(c.getTenantId());
-            }
-            if (tenant != null && tenant.getId() > 0) {
-                targetTenantIds.add(tenant.getId());
-            }
+            long ownerId = (room != null && room.getOwnerId() > 0) ? room.getOwnerId()
+                    : ((invoice != null && invoice.getOwnerId() > 0) ? invoice.getOwnerId()
+                    : (owner != null ? owner.getId() : 0L));
 
             runOnUiThread(() -> {
-                if (targetTenantIds.isEmpty()) {
-                    Toast.makeText(this, "Phòng này hiện chưa có thông tin khách thuê để gửi thông báo!", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-
                 String notifTitle = "Nhắc nhở thanh toán tiền phòng";
                 String periodPart = (!TextUtils.isEmpty(invoice.getBillingFromDate()) && !TextUtils.isEmpty(invoice.getBillingToDate()))
                         ? " (Kỳ thanh toán: Từ " + invoice.getBillingFromDate() + " đến " + invoice.getBillingToDate() + ")"
@@ -464,10 +433,9 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                 String notifMsg = "Hóa đơn T" + invoice.getMonth() + "/" + invoice.getYear() + periodPart
                         + " của Phòng " + room.getRoomNumber() + " trị giá " + df.format(invoice.getTotalAmount())
                         + " đ chưa được thanh toán. Vui lòng kiểm tra và thanh toán sớm.";
-                for (Long targetTenantId : targetTenantIds) {
-                    FirestoreSyncManager.getInstance(InvoiceDetailActivity.this)
-                            .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "NEW_INVOICE");
-                }
+
+                FirestoreSyncManager.getInstance(InvoiceDetailActivity.this)
+                        .sendNotificationToTenantRoom(room.getId(), ownerId, invoice.getId(), notifTitle, notifMsg, "NEW_INVOICE");
 
                 Toast.makeText(InvoiceDetailActivity.this, "Đã gửi thông báo nhắc đóng tiền tới khách thuê!", Toast.LENGTH_SHORT).show();
             });
@@ -529,6 +497,9 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                                 now,
                                 false
                         );
+                        notif.setTargetRole("OWNER");
+                        notif.setOwnerId(targetOwnerId);
+                        notif.setTargetUserId(targetOwnerId);
                         db.notificationDao().insertOrUpdate(notif);
                         FirestoreSyncManager.getInstance(InvoiceDetailActivity.this).syncNotification(notif);
 

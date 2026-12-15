@@ -121,6 +121,10 @@ public class OwnerMainActivity extends AppCompatActivity
     private TextInputEditText etAccountPhone;
     private TextView tvAccountRole;
     private Button btnSaveAccountInfo;
+    private TextInputEditText etOwnerOldPassword;
+    private TextInputEditText etOwnerNewPassword;
+    private TextInputEditText etOwnerConfirmPassword;
+    private Button btnChangePasswordOwner;
     private AppCompatSpinner spAccountBank;
     private TextInputEditText etAccountBankNo;
     private TextInputEditText etAccountBankName;
@@ -277,6 +281,10 @@ public class OwnerMainActivity extends AppCompatActivity
         etAccountPhone = findViewById(R.id.etAccountPhone);
         tvAccountRole = findViewById(R.id.tvAccountRole);
         btnSaveAccountInfo = findViewById(R.id.btnSaveAccountInfo);
+        etOwnerOldPassword = findViewById(R.id.etOwnerOldPassword);
+        etOwnerNewPassword = findViewById(R.id.etOwnerNewPassword);
+        etOwnerConfirmPassword = findViewById(R.id.etOwnerConfirmPassword);
+        btnChangePasswordOwner = findViewById(R.id.btnChangePasswordOwner);
         spAccountBank = findViewById(R.id.spAccountBank);
         etAccountBankNo = findViewById(R.id.etAccountBankNo);
         etAccountBankName = findViewById(R.id.etAccountBankName);
@@ -513,6 +521,9 @@ public class OwnerMainActivity extends AppCompatActivity
         if (btnSaveAccountInfo != null) {
             btnSaveAccountInfo.setOnClickListener(v -> saveAccountInfoFromTab());
         }
+        if (btnChangePasswordOwner != null) {
+            btnChangePasswordOwner.setOnClickListener(v -> handleOwnerChangePassword());
+        }
         btnSaveVietQrTab.setOnClickListener(v -> saveVietQrConfigFromTab());
 
         btnLogoutOwner.setOnClickListener(v -> {
@@ -557,8 +568,8 @@ public class OwnerMainActivity extends AppCompatActivity
 
         final long currentOwnerId = ownerId;
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            List<AppNotification> notifs = db.notificationDao().getNotificationsByUser(currentOwnerId);
-            int unreadCount = db.notificationDao().getUnreadCountByUser(currentOwnerId);
+            List<AppNotification> notifs = db.notificationDao().getNotificationsForOwner(currentOwnerId);
+            int unreadCount = db.notificationDao().getUnreadCountForOwner(currentOwnerId);
 
             runOnUiThread(() -> {
                 allNotifications.clear();
@@ -611,7 +622,7 @@ public class OwnerMainActivity extends AppCompatActivity
         if (ownerId <= 0) return;
 
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            db.notificationDao().markAllAsRead(ownerId);
+            db.notificationDao().markAllAsReadForOwner(ownerId);
 
             com.google.firebase.firestore.FirebaseFirestore.getInstance()
                     .collection("notifications")
@@ -1145,6 +1156,7 @@ public class OwnerMainActivity extends AppCompatActivity
 
             freshTenant.setRoomId(freshRoom.getId());
             freshTenant.setPendingRoomId(null);
+            freshTenant.setJoinedAt(System.currentTimeMillis());
             db.userDao().update(freshTenant);
             FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncUser(freshTenant);
 
@@ -1245,5 +1257,74 @@ public class OwnerMainActivity extends AppCompatActivity
                 ExistingPeriodicWorkPolicy.KEEP,
                 periodicRequest
         );
+    }
+
+    private void handleOwnerChangePassword() {
+        if (etOwnerOldPassword == null || etOwnerNewPassword == null || etOwnerConfirmPassword == null) return;
+        String oldPass = etOwnerOldPassword.getText() != null ? etOwnerOldPassword.getText().toString().trim() : "";
+        String newPass = etOwnerNewPassword.getText() != null ? etOwnerNewPassword.getText().toString().trim() : "";
+        String confirmPass = etOwnerConfirmPassword.getText() != null ? etOwnerConfirmPassword.getText().toString().trim() : "";
+
+        long ownerId = sessionManager.getUserId();
+        if (ownerId <= 0) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            User currentOwner = db.userDao().getUserById(ownerId);
+            if (currentOwner == null) {
+                currentOwner = db.userDao().getFirstOwner();
+            }
+
+            if (currentOwner == null) return;
+
+            final User finalOwner = currentOwner;
+            runOnUiThread(() -> {
+                if (TextUtils.isEmpty(oldPass)) {
+                    etOwnerOldPassword.setError("Vui lòng nhập mật khẩu cũ");
+                    etOwnerOldPassword.requestFocus();
+                    return;
+                }
+
+                if (!oldPass.equals(finalOwner.getPassword())) {
+                    etOwnerOldPassword.setError("Mật khẩu cũ không chính xác");
+                    etOwnerOldPassword.requestFocus();
+                    return;
+                }
+
+                if (TextUtils.isEmpty(newPass) || newPass.length() < 4) {
+                    etOwnerNewPassword.setError("Mật khẩu mới tối thiểu 4 ký tự");
+                    etOwnerNewPassword.requestFocus();
+                    return;
+                }
+
+                if (newPass.equals(oldPass)) {
+                    etOwnerNewPassword.setError("Mật khẩu mới không được trùng với mật khẩu cũ");
+                    etOwnerNewPassword.requestFocus();
+                    return;
+                }
+
+                if (!newPass.equals(confirmPass)) {
+                    etOwnerConfirmPassword.setError("Mật khẩu xác nhận không khớp");
+                    etOwnerConfirmPassword.requestFocus();
+                    return;
+                }
+
+                if (btnChangePasswordOwner != null) btnChangePasswordOwner.setEnabled(false);
+
+                AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                    finalOwner.setPreviousPassword(oldPass);
+                    finalOwner.setPassword(newPass);
+                    db.userDao().update(finalOwner);
+                    FirestoreSyncManager.getInstance(OwnerMainActivity.this).syncUser(finalOwner);
+
+                    runOnUiThread(() -> {
+                        if (btnChangePasswordOwner != null) btnChangePasswordOwner.setEnabled(true);
+                        etOwnerOldPassword.setText("");
+                        etOwnerNewPassword.setText("");
+                        etOwnerConfirmPassword.setText("");
+                        Toast.makeText(OwnerMainActivity.this, "Đổi mật khẩu thành công!", Toast.LENGTH_SHORT).show();
+                    });
+                });
+            });
+        });
     }
 }

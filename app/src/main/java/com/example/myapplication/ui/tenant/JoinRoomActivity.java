@@ -130,6 +130,7 @@ public class JoinRoomActivity extends AppCompatActivity {
 
             if (user != null) {
                 user.setRoomId(room.getId());
+                user.setJoinedAt(System.currentTimeMillis());
                 db.userDao().update(user);
                 FirestoreSyncManager.getInstance(JoinRoomActivity.this).syncUser(user);
             }
@@ -184,6 +185,9 @@ public class JoinRoomActivity extends AppCompatActivity {
                         now,
                         false
                 );
+                notif.setTargetRole("OWNER");
+                notif.setOwnerId(ownerId);
+                notif.setTargetUserId(ownerId);
                 db.notificationDao().insertOrUpdate(notif);
                 FirestoreSyncManager.getInstance(JoinRoomActivity.this).syncNotification(notif);
             }
@@ -196,7 +200,7 @@ public class JoinRoomActivity extends AppCompatActivity {
                         "Vào phòng " + room.getRoomNumber() + " thành công!",
                         Toast.LENGTH_SHORT).show();
 
-                Intent intent = new Intent(JoinRoomActivity.this, TenantDashboardActivity.class);
+                Intent intent = new Intent(JoinRoomActivity.this, TenantMainActivity.class);
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(intent);
                 finish();

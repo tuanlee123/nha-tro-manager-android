@@ -25,6 +25,7 @@ public class LoginActivity extends AppCompatActivity {
     private EditText etPassword;
     private Button btnLogin;
     private TextView tvGoToRegister;
+    private TextView tvForgotPassword;
 
     private AppDatabase db;
     private SessionManager sessionManager;
@@ -57,6 +58,7 @@ public class LoginActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
         tvGoToRegister = findViewById(R.id.tvGoToRegister);
+        tvForgotPassword = findViewById(R.id.tvForgotPassword);
     }
 
     private void setupListeners() {
@@ -66,6 +68,10 @@ public class LoginActivity extends AppCompatActivity {
             Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
             startActivity(intent);
         });
+
+        if (tvForgotPassword != null) {
+            tvForgotPassword.setOnClickListener(v -> showForgotPasswordDialog());
+        }
     }
 
     private void handleLogin() {
@@ -153,5 +159,111 @@ public class LoginActivity extends AppCompatActivity {
             Intent intent = new Intent(this, TenantMainActivity.class);
             startActivity(intent);
         }
+    }
+
+    private void showForgotPasswordDialog() {
+        android.view.View view = getLayoutInflater().inflate(R.layout.dialog_forgot_password, null);
+        EditText etForgotPhone = view.findViewById(R.id.etForgotPhone);
+        EditText etForgotPrevPassword = view.findViewById(R.id.etForgotPrevPassword);
+        EditText etForgotNewPassword = view.findViewById(R.id.etForgotNewPassword);
+        EditText etForgotConfirmPassword = view.findViewById(R.id.etForgotConfirmPassword);
+        Button btnCancel = view.findViewById(R.id.btnCancelForgot);
+        Button btnSubmit = view.findViewById(R.id.btnSubmitForgot);
+
+        if (etPhone != null && etPhone.getText() != null && !TextUtils.isEmpty(etPhone.getText().toString().trim())) {
+            etForgotPhone.setText(etPhone.getText().toString().trim());
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(view)
+                .create();
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        btnSubmit.setOnClickListener(v -> {
+            String phone = etForgotPhone.getText().toString().trim();
+            String prevPassword = etForgotPrevPassword.getText().toString().trim();
+            String newPassword = etForgotNewPassword.getText().toString().trim();
+            String confirmPassword = etForgotConfirmPassword.getText().toString().trim();
+
+            if (TextUtils.isEmpty(phone)) {
+                etForgotPhone.setError("Vui lòng nhập số điện thoại");
+                etForgotPhone.requestFocus();
+                return;
+            }
+
+            if (TextUtils.isEmpty(prevPassword)) {
+                etForgotPrevPassword.setError("Vui lòng nhập mật khẩu gần nhất");
+                etForgotPrevPassword.requestFocus();
+                return;
+            }
+
+            if (TextUtils.isEmpty(newPassword) || newPassword.length() < 4) {
+                etForgotNewPassword.setError("Mật khẩu mới tối thiểu 4 ký tự");
+                etForgotNewPassword.requestFocus();
+                return;
+            }
+
+            if (!newPassword.equals(confirmPassword)) {
+                etForgotConfirmPassword.setError("Mật khẩu xác nhận không khớp");
+                etForgotConfirmPassword.requestFocus();
+                return;
+            }
+
+            btnSubmit.setEnabled(false);
+
+            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                User user = db.userDao().getUserByPhone(phone);
+                if (user != null) {
+                    processPasswordReset(user, prevPassword, newPassword, dialog, btnSubmit);
+                } else {
+                    FirestoreSyncManager.getInstance(LoginActivity.this).fetchAndSaveUserByPhone(phone, remoteUser -> {
+                        if (remoteUser != null) {
+                            processPasswordReset(remoteUser, prevPassword, newPassword, dialog, btnSubmit);
+                        } else {
+                            runOnUiThread(() -> {
+                                btnSubmit.setEnabled(true);
+                                Toast.makeText(LoginActivity.this, "Số điện thoại không tồn tại trên hệ thống!", Toast.LENGTH_SHORT).show();
+                            });
+                        }
+                    });
+                }
+            });
+        });
+
+        dialog.show();
+    }
+
+    private void processPasswordReset(User user, String prevInput, String newPass, AlertDialog dialog, Button btnSubmit) {
+        String expectedPrev = user.getPreviousPassword();
+        boolean isMatch = false;
+
+        if (!TextUtils.isEmpty(expectedPrev)) {
+            isMatch = prevInput.equals(expectedPrev);
+        } else {
+            // Nếu chưa từng đổi lần nào, kiểm tra với password hiện tại
+            isMatch = prevInput.equals(user.getPassword());
+        }
+
+        if (!isMatch) {
+            runOnUiThread(() -> {
+                btnSubmit.setEnabled(true);
+                Toast.makeText(LoginActivity.this, "Mật khẩu gần nhất không chính xác", Toast.LENGTH_LONG).show();
+            });
+            return;
+        }
+
+        user.setPreviousPassword(user.getPassword());
+        user.setPassword(newPass);
+        db.userDao().update(user);
+        FirestoreSyncManager.getInstance(LoginActivity.this).syncUser(user);
+
+        runOnUiThread(() -> {
+            btnSubmit.setEnabled(true);
+            if (dialog != null && dialog.isShowing()) {
+                dialog.dismiss();
+            }
+            Toast.makeText(LoginActivity.this, "Khôi phục mật khẩu thành công!", Toast.LENGTH_SHORT).show();
+        });
     }
 }

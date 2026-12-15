@@ -23,7 +23,7 @@ import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {User.class, Room.class, Contract.class, Invoice.class, AppNotification.class}, version = 8, exportSchema = false)
+@Database(entities = {User.class, Room.class, Contract.class, Invoice.class, AppNotification.class}, version = 10, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
@@ -40,6 +40,22 @@ public abstract class AppDatabase extends RoomDatabase {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase database) {
             database.execSQL("ALTER TABLE notifications ADD COLUMN invoiceId INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
+    private static final Migration MIGRATION_8_9 = new Migration(8, 9) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE users ADD COLUMN previousPassword TEXT");
+        }
+    };
+
+    private static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE users ADD COLUMN joinedAt INTEGER NOT NULL DEFAULT 0");
+            database.execSQL("ALTER TABLE notifications ADD COLUMN ownerId INTEGER NOT NULL DEFAULT 0");
+            database.execSQL("ALTER TABLE notifications ADD COLUMN targetRole TEXT");
         }
     };
 
@@ -62,7 +78,7 @@ public abstract class AppDatabase extends RoomDatabase {
                                     AppDatabase.class,
                                     "motel_manager.db"
                             )
-                            .addMigrations(MIGRATION_5_6, MIGRATION_7_8)
+                            .addMigrations(MIGRATION_5_6, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                             .fallbackToDestructiveMigration()
                             .build();
                 }

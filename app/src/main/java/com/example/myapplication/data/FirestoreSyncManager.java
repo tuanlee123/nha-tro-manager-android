@@ -364,13 +364,18 @@ public class FirestoreSyncManager {
             notif.setCreatedAt(System.currentTimeMillis());
         }
 
-        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            if (notif.getTargetUserId() <= 0) {
-                User firstOwner = db.userDao().getFirstOwner();
-                if (firstOwner != null && firstOwner.getId() > 0) {
-                    notif.setTargetUserId(firstOwner.getId());
-                }
+        if (TextUtils.isEmpty(notif.getTargetRole())) {
+            String type = notif.getType();
+            if ("JOIN_REQUEST".equalsIgnoreCase(type) || "TENANT_JOIN_ROOM".equalsIgnoreCase(type)
+                    || "TENANT_LEAVE_ROOM".equalsIgnoreCase(type) || "INVOICE_PAID_REPORT".equalsIgnoreCase(type)
+                    || "TENANT_REPORT_PAID".equalsIgnoreCase(type)) {
+                notif.setTargetRole("OWNER");
+            } else {
+                notif.setTargetRole("TENANT");
             }
+        }
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
             db.notificationDao().insertOrUpdate(notif);
             notifyDataChanged();
         });
@@ -381,6 +386,8 @@ public class FirestoreSyncManager {
         notifData.put("userId", notif.getTargetUserId());
         notifData.put("receiverId", notif.getTargetUserId());
         notifData.put("roomId", notif.getRoomId());
+        notifData.put("ownerId", notif.getOwnerId());
+        notifData.put("targetRole", notif.getTargetRole());
         notifData.put("invoiceId", notif.getInvoiceId());
         notifData.put("title", notif.getTitle() != null ? notif.getTitle() : "");
         notifData.put("message", notif.getMessage() != null ? notif.getMessage() : "");
@@ -411,6 +418,56 @@ public class FirestoreSyncManager {
                 now,
                 false
         );
+        notification.setTargetRole("TENANT");
+        if (roomId > 0) {
+            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                Room r = db.roomDao().getRoomById(roomId);
+                if (r != null && r.getOwnerId() > 0) {
+                    notification.setOwnerId(r.getOwnerId());
+                }
+                syncNotification(notification);
+            });
+        } else {
+            syncNotification(notification);
+        }
+    }
+
+    public void sendNotificationToTenantRoom(long roomId, long ownerId, long invoiceId, String title, String message, String type) {
+        if (roomId <= 0) return;
+        long now = System.currentTimeMillis();
+        long notifId = lastNotifId.updateAndGet(prev -> now > prev ? now : prev + 1);
+        AppNotification notification = new AppNotification(
+                notifId,
+                0L,
+                roomId,
+                invoiceId,
+                title,
+                message,
+                type,
+                now,
+                false
+        );
+        notification.setOwnerId(ownerId);
+        notification.setTargetRole("TENANT");
+        syncNotification(notification);
+    }
+
+    public void sendNotificationToOwner(long ownerId, long roomId, String title, String message, String type) {
+        if (ownerId <= 0) return;
+        long now = System.currentTimeMillis();
+        long notifId = lastNotifId.updateAndGet(prev -> now > prev ? now : prev + 1);
+        AppNotification notification = new AppNotification(
+                notifId,
+                ownerId,
+                roomId,
+                title,
+                message,
+                type,
+                now,
+                false
+        );
+        notification.setOwnerId(ownerId);
+        notification.setTargetRole("OWNER");
         syncNotification(notification);
     }
 
@@ -447,14 +504,45 @@ public class FirestoreSyncManager {
                     if (snapshots != null) {
                         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
                             boolean hasChanges = false;
+                            User currentUser = db.userDao().getUserById(currentUserId);
+                            String userRole = currentUser != null ? currentUser.getRole() : "";
+                            Long tenantRoomId = currentUser != null ? currentUser.getRoomId() : null;
+
                             for (DocumentChange dc : snapshots.getDocumentChanges()) {
                                 AppNotification notif = parseNotificationSnapshot(dc.getDocument());
                                 if (notif != null) {
-                                    long targetId = notif.getTargetUserId();
-                                    if (targetId == currentUserId || targetId == 0) {
-                                        if (targetId == 0) {
-                                            notif.setTargetUserId(currentUserId);
+                                    boolean matches = false;
+                                    String targetRole = notif.getTargetRole();
+                                    if (TextUtils.isEmpty(targetRole)) {
+                                        String type = notif.getType();
+                                        if ("JOIN_REQUEST".equalsIgnoreCase(type) || "TENANT_JOIN_ROOM".equalsIgnoreCase(type)
+                                                || "TENANT_LEAVE_ROOM".equalsIgnoreCase(type) || "INVOICE_PAID_REPORT".equalsIgnoreCase(type)
+                                                || "TENANT_REPORT_PAID".equalsIgnoreCase(type)) {
+                                            targetRole = "OWNER";
+                                        } else {
+                                            targetRole = "TENANT";
                                         }
+                                        notif.setTargetRole(targetRole);
+                                    }
+
+                                    if ("OWNER".equalsIgnoreCase(userRole)) {
+                                        if ("OWNER".equalsIgnoreCase(targetRole)) {
+                                            if (notif.getTargetUserId() == currentUserId || notif.getOwnerId() == currentUserId) {
+                                                matches = true;
+                                            }
+                                        }
+                                    } else {
+                                        // TENANT
+                                        if ("TENANT".equalsIgnoreCase(targetRole)) {
+                                            if (notif.getTargetUserId() == currentUserId) {
+                                                matches = true;
+                                            } else if (tenantRoomId != null && tenantRoomId > 0 && notif.getRoomId() == tenantRoomId) {
+                                                matches = true;
+                                            }
+                                        }
+                                    }
+
+                                    if (matches) {
                                         final boolean isNewUnread = (dc.getType() == DocumentChange.Type.ADDED || dc.getType() == DocumentChange.Type.MODIFIED) && !notif.isRead();
                                         db.notificationDao().insertOrUpdate(notif);
                                         hasChanges = true;
@@ -498,6 +586,16 @@ public class FirestoreSyncManager {
             if (notif.getRoomId() == 0) {
                 Long rid = doc.getLong("roomId");
                 if (rid != null) notif.setRoomId(rid);
+            }
+
+            if (notif.getOwnerId() == 0) {
+                Long oid = doc.getLong("ownerId");
+                if (oid != null) notif.setOwnerId(oid);
+            }
+
+            if (TextUtils.isEmpty(notif.getTargetRole())) {
+                String targetRole = doc.getString("targetRole");
+                if (targetRole != null) notif.setTargetRole(targetRole);
             }
 
             if (notif.getInvoiceId() == 0) {

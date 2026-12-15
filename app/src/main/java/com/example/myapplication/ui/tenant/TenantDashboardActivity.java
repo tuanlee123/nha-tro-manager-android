@@ -42,8 +42,6 @@ public class TenantDashboardActivity extends AppCompatActivity {
     // Views
     private TextView tvHelloTenant;
     private TextView tvBoardingHouseHeader;
-    private Button btnLeaveRoom;
-    private Button btnLogout;
 
     // Card 1 Views
     private TextView tvRoomNumberTitle;
@@ -109,8 +107,6 @@ public class TenantDashboardActivity extends AppCompatActivity {
     private void initViews() {
         tvHelloTenant = findViewById(R.id.tvHelloTenant);
         tvBoardingHouseHeader = findViewById(R.id.tvBoardingHouseHeader);
-        btnLeaveRoom = findViewById(R.id.btnLeaveRoom);
-        btnLogout = findViewById(R.id.btnLogout);
 
         // Card 1
         tvRoomNumberTitle = findViewById(R.id.tvRoomNumberTitle);
@@ -155,16 +151,6 @@ public class TenantDashboardActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
-        btnLogout.setOnClickListener(v -> {
-            sessionManager.logout();
-            Intent intent = new Intent(TenantDashboardActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-        });
-
-        btnLeaveRoom.setOnClickListener(v -> confirmLeaveRoom());
-
         btnMinusBike.setOnClickListener(v -> {
             if (tempBikeCount > 0) {
                 tempBikeCount--;
@@ -360,6 +346,7 @@ public class TenantDashboardActivity extends AppCompatActivity {
                         User user = db.userDao().getUserById(userId);
                         if (user != null) {
                             user.setRoomId(null);
+                            user.setJoinedAt(0L);
                             db.userDao().update(user);
                             FirestoreSyncManager.getInstance(TenantDashboardActivity.this).syncUser(user);
                         }
@@ -394,6 +381,9 @@ public class TenantDashboardActivity extends AppCompatActivity {
                                         now,
                                         false
                                 );
+                                notif.setTargetRole("OWNER");
+                                notif.setOwnerId(ownerId);
+                                notif.setTargetUserId(ownerId);
                                 db.notificationDao().insertOrUpdate(notif);
                                 FirestoreSyncManager.getInstance(TenantDashboardActivity.this).syncNotification(notif);
                             }

@@ -501,30 +501,14 @@ public class CreateInvoiceActivity extends AppCompatActivity {
             long invoiceId = db.invoiceDao().insert(invoice);
             FirestoreSyncManager.getInstance(CreateInvoiceActivity.this).syncInvoice(invoice);
 
-            // Send real-time notification to all tenants in room with billing date range
-            Set<Long> targetTenantIds = new HashSet<>();
-            List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
-            if (tenants != null) {
-                for (User t : tenants) {
-                    if (t.getId() > 0) {
-                        targetTenantIds.add(t.getId());
-                    }
-                }
-            }
-            if (activeContract != null && activeContract.getTenantId() > 0) {
-                targetTenantIds.add(activeContract.getTenantId());
-            }
+            long ownerId = room.getOwnerId() > 0 ? room.getOwnerId() : resolvedOwnerId;
+            String notifTitle = "Hóa đơn tiền phòng T" + month + "/" + year;
+            String notifMsg = "Phòng " + room.getRoomNumber()
+                    + " (Kỳ thanh toán: Từ " + fromDateStr + " đến " + toDateStr + ")"
+                    + " có hóa đơn mới tổng cộng " + df.format(totalAmount) + " đ. Bấm để xem mã VietQR thanh toán.";
 
-            if (!targetTenantIds.isEmpty()) {
-                String notifTitle = "Hóa đơn tiền phòng T" + month + "/" + year;
-                String notifMsg = "Phòng " + room.getRoomNumber()
-                        + " (Kỳ thanh toán: Từ " + fromDateStr + " đến " + toDateStr + ")"
-                        + " có hóa đơn mới tổng cộng " + df.format(totalAmount) + " đ. Bấm để xem mã VietQR thanh toán.";
-                for (Long targetTenantId : targetTenantIds) {
-                    FirestoreSyncManager.getInstance(CreateInvoiceActivity.this)
-                            .sendNotificationToTenant(targetTenantId, room.getId(), notifTitle, notifMsg, "NEW_INVOICE");
-                }
-            }
+            FirestoreSyncManager.getInstance(CreateInvoiceActivity.this)
+                    .sendNotificationToTenantRoom(room.getId(), ownerId, invoiceId, notifTitle, notifMsg, "NEW_INVOICE");
 
             runOnUiThread(() -> {
                 Toast.makeText(CreateInvoiceActivity.this,

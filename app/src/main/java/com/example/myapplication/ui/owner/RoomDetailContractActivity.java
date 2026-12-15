@@ -525,6 +525,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                     AppDatabase.getDatabaseWriteExecutor().execute(() -> {
                         tenant.setRoomId(null);
                         tenant.setPendingRoomId(null);
+                        tenant.setJoinedAt(0L);
                         db.userDao().update(tenant);
                         FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(tenant);
 
@@ -583,6 +584,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                             for (User t : tenantsInRoom) {
                                 t.setRoomId(null);
                                 t.setPendingRoomId(null);
+                                t.setJoinedAt(0L);
                                 db.userDao().update(t);
                                 FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(t);
                                 unassignedIds.add(t.getId());
@@ -591,6 +593,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                         if (currentTenant != null && !unassignedIds.contains(currentTenant.getId())) {
                             currentTenant.setRoomId(null);
                             currentTenant.setPendingRoomId(null);
+                            currentTenant.setJoinedAt(0L);
                             db.userDao().update(currentTenant);
                             FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(currentTenant);
                         }
