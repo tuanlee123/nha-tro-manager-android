@@ -179,51 +179,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Quick Action Row (Chỉ hiển thị khi phòng đang thuê) -->
-        <LinearLayout
-            android:id="@+id/layoutQuickActions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnQuickInvoice"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="6dp"
-                android:text="💰 TÍNH TIỀN"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/blue_primary"
-                app:cornerRadius="8dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnQuickRemindPay"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:paddingHorizontal="6dp"
-                android:text="🔔 THÔNG BÁO"
-                android:textColor="@color/blue_primary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/white"
-                app:cornerRadius="8dp"
-                app:strokeColor="@color/blue_primary"
-                app:strokeWidth="1dp" />
-        </LinearLayout>
-
         <!-- Pending Approval Section (Chỉ hiển thị khi phòng TRONG và có khách chờ duyệt) -->
         <LinearLayout
             android:id="@+id/layoutPendingApprovalOwner"
@@ -260,7 +215,7 @@
                     android:insetBottom="0dp"
                     android:maxLines="1"
                     android:paddingHorizontal="4dp"
-                    android:text="✅ DUYỆT VÀO PHÒNG"
+                    android:text="DUYỆT VÀO PHÒNG"
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -278,7 +233,7 @@
                     android:insetBottom="0dp"
                     android:maxLines="1"
                     android:paddingHorizontal="4dp"
-                    android:text="❌ TỪ CHỐI"
+                    android:text="TỪ CHỐI"
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold"

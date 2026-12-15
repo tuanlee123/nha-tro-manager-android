@@ -1,13 +1,12 @@
 package com.example.myapplication.ui.owner;
 
-import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -36,7 +35,6 @@ import com.journeyapps.barcodescanner.BarcodeEncoder;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -63,18 +61,11 @@ public class RoomDetailContractActivity extends AppCompatActivity {
     // Card 2: Vacant State & Tenants
     private TextView tvTenantOccupancyCount;
     private LinearLayout layoutVacantState;
-    private MaterialButton btnCreateContract;
 
     // Card 2: Occupied State
     private LinearLayout layoutOccupiedState;
     private LinearLayout layoutTenantsList;
-    private TextView tvDetailStartDate;
-    private TextView tvDetailEndDate;
-    private TextView tvDetailDeposit;
-    private TextView tvDetailDaysRemaining;
-    private MaterialButton btnUpdateContract;
     private MaterialButton btnLiquidateContract;
-    private MaterialButton btnRemindContractRenew;
 
     // Card 3: Invoices
     private LinearLayout layoutInvoiceSummary;
@@ -156,17 +147,10 @@ public class RoomDetailContractActivity extends AppCompatActivity {
 
         tvTenantOccupancyCount = findViewById(R.id.tvTenantOccupancyCount);
         layoutVacantState = findViewById(R.id.layoutVacantState);
-        btnCreateContract = findViewById(R.id.btnCreateContract);
 
         layoutOccupiedState = findViewById(R.id.layoutOccupiedState);
         layoutTenantsList = findViewById(R.id.layoutTenantsList);
-        tvDetailStartDate = findViewById(R.id.tvDetailStartDate);
-        tvDetailEndDate = findViewById(R.id.tvDetailEndDate);
-        tvDetailDeposit = findViewById(R.id.tvDetailDeposit);
-        tvDetailDaysRemaining = findViewById(R.id.tvDetailDaysRemaining);
-        btnUpdateContract = findViewById(R.id.btnUpdateContract);
         btnLiquidateContract = findViewById(R.id.btnLiquidateContract);
-        btnRemindContractRenew = findViewById(R.id.btnRemindContractRenew);
 
         layoutInvoiceSummary = findViewById(R.id.layoutInvoiceSummary);
         tvDetailInvoiceMonth = findViewById(R.id.tvDetailInvoiceMonth);
@@ -189,10 +173,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
 
         btnDeleteRoomDetail.setOnClickListener(v -> confirmDeleteRoom());
         btnRefreshQr.setOnClickListener(v -> confirmRefreshQr());
-        btnCreateContract.setOnClickListener(v -> showCreateContractDialog());
-        btnUpdateContract.setOnClickListener(v -> showUpdateContractDialog());
         btnLiquidateContract.setOnClickListener(v -> confirmLiquidateContract());
-        btnRemindContractRenew.setOnClickListener(v -> handleRemindContractRenew());
 
         btnGoCreateInvoice.setOnClickListener(v -> {
             Intent intent = new Intent(this, CreateInvoiceActivity.class);
@@ -243,7 +224,6 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         tvDetailTitle.setText("Chi Tiết Phòng " + room.getRoomNumber());
         tvDetailRoomPrice.setText("Giá thuê: " + df.format(room.getBasePrice()) + " đ/tháng");
 
-        int maxTenants = room.getMaxTenants() > 0 ? room.getMaxTenants() : 4;
         List<User> displayTenants = new ArrayList<>();
         if (roomTenants != null && !roomTenants.isEmpty()) {
             displayTenants.addAll(roomTenants);
@@ -252,7 +232,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         }
 
         boolean isOccupied = "DANG_THUE".equals(room.getStatus());
-        tvTenantOccupancyCount.setText(displayTenants.size() + "/" + maxTenants + " người");
+        tvTenantOccupancyCount.setText(displayTenants.size() + " người");
 
         if (isOccupied) {
             tvDetailRoomStatus.setText("ĐANG THUÊ");
@@ -276,31 +256,6 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         // Bind Occupied Data: Detailed list of all tenants in room
         if (isOccupied) {
             renderTenantsList(displayTenants);
-
-            if (activeContract != null) {
-                tvDetailStartDate.setText(sdf.format(new Date(activeContract.getStartDate())));
-                tvDetailEndDate.setText(sdf.format(new Date(activeContract.getEndDate())));
-                tvDetailDeposit.setText(df.format(activeContract.getDepositAmount()) + " đ");
-
-                long now = System.currentTimeMillis();
-                long remainingMs = activeContract.getEndDate() - now;
-                long remainingDays = remainingMs / (24L * 60 * 60 * 1000L);
-
-                if (remainingDays < 0) {
-                    tvDetailDaysRemaining.setText("⚠️ Đã quá hạn " + Math.abs(remainingDays) + " ngày!");
-                } else if (remainingDays <= 15) {
-                    tvDetailDaysRemaining.setText("⚠️ Sắp hết hạn! Còn " + remainingDays + " ngày");
-                } else {
-                    tvDetailDaysRemaining.setText("⏳ Còn " + remainingDays + " ngày nữa hết hạn");
-                }
-                tvDetailDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
-                tvDetailDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
-            } else {
-                tvDetailStartDate.setText("Chưa có hợp đồng");
-                tvDetailEndDate.setText("—");
-                tvDetailDeposit.setText("0 đ");
-                tvDetailDaysRemaining.setText("Chưa thiết lập thời hạn hợp đồng");
-            }
         }
 
         // Bind Invoice Summary
@@ -330,7 +285,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         layoutTenantsList.removeAllViews();
         if (tenants == null || tenants.isEmpty()) {
             TextView tvEmpty = new TextView(this);
-            tvEmpty.setText("Phòng hiện đang trống");
+            tvEmpty.setText("Chưa có thành viên nào trong phòng");
             tvEmpty.setTextColor(ContextCompat.getColor(this, R.color.gray_text));
             tvEmpty.setTextSize(14f);
             layoutTenantsList.addView(tvEmpty);
@@ -341,73 +296,29 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                 ? sdf.format(new Date(activeContract.getStartDate()))
                 : "Chưa cập nhật";
 
-        float density = getResources().getDisplayMetrics().density;
-        int pad = Math.round(12 * density);
-        int marginBottom = Math.round(10 * density);
+        LayoutInflater inflater = LayoutInflater.from(this);
 
         for (int i = 0; i < tenants.size(); i++) {
-            User u = tenants.get(i);
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_input_border));
-            card.setPadding(pad, pad, pad, pad);
+            User tenant = tenants.get(i);
+            View itemView = inflater.inflate(R.layout.item_room_tenant, layoutTenantsList, false);
 
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-            if (i < tenants.size() - 1) {
-                lp.bottomMargin = marginBottom;
-            }
-            card.setLayoutParams(lp);
+            TextView tvTenantIndex = itemView.findViewById(R.id.tvTenantIndex);
+            TextView tvTenantFullName = itemView.findViewById(R.id.tvTenantFullName);
+            TextView tvTenantPhone = itemView.findViewById(R.id.tvTenantPhone);
+            TextView tvTenantIdCard = itemView.findViewById(R.id.tvTenantIdCard);
+            TextView tvTenantJoinDate = itemView.findViewById(R.id.tvTenantJoinDate);
+            MaterialButton btnKickTenant = itemView.findViewById(R.id.btnKickTenant);
 
-            TextView tvHeader = new TextView(this);
-            tvHeader.setText("Thành viên #" + (i + 1));
-            tvHeader.setTextColor(ContextCompat.getColor(this, R.color.gray_text));
-            tvHeader.setTextSize(11f);
-            tvHeader.setTypeface(null, Typeface.BOLD);
-            card.addView(tvHeader);
+            tvTenantIndex.setText("Thành viên #" + (i + 1));
+            tvTenantFullName.setText(!TextUtils.isEmpty(tenant.getFullName()) ? tenant.getFullName() : "Chưa cập nhật");
+            tvTenantPhone.setText(!TextUtils.isEmpty(tenant.getPhone()) ? tenant.getPhone() : "Chưa cập nhật");
+            tvTenantIdCard.setText(!TextUtils.isEmpty(tenant.getIdCard()) ? tenant.getIdCard() : "Chưa cập nhật");
+            tvTenantJoinDate.setText(joinedDateStr);
 
-            String name = !TextUtils.isEmpty(u.getFullName()) ? u.getFullName() : "Chưa cập nhật";
-            String phone = !TextUtils.isEmpty(u.getPhone()) ? u.getPhone() : "Chưa cập nhật";
-            String cccd = !TextUtils.isEmpty(u.getIdCard()) ? u.getIdCard() : "Chưa cập nhật";
+            btnKickTenant.setOnClickListener(v -> confirmKickTenant(tenant));
 
-            addTenantDetailRow(card, "Họ và tên:", name, true);
-            addTenantDetailRow(card, "Số điện thoại:", phone, false);
-            addTenantDetailRow(card, "Số CCCD:", cccd, false);
-            addTenantDetailRow(card, "Ngày tham gia phòng:", joinedDateStr, false);
-
-            layoutTenantsList.addView(card);
+            layoutTenantsList.addView(itemView);
         }
-    }
-
-    private void addTenantDetailRow(LinearLayout parent, String label, String value, boolean boldValue) {
-        float density = getResources().getDisplayMetrics().density;
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        lp.topMargin = Math.round(4 * density);
-        row.setLayoutParams(lp);
-
-        TextView tvLabel = new TextView(this);
-        tvLabel.setText(label + " ");
-        tvLabel.setTextColor(ContextCompat.getColor(this, R.color.gray_text));
-        tvLabel.setTextSize(13f);
-        row.addView(tvLabel);
-
-        TextView tvValue = new TextView(this);
-        tvValue.setText(value);
-        tvValue.setTextColor(ContextCompat.getColor(this, R.color.black));
-        tvValue.setTextSize(13f);
-        if (boldValue) {
-            tvValue.setTypeface(null, Typeface.BOLD);
-        }
-        row.addView(tvValue);
-
-        parent.addView(row);
     }
 
     private void confirmDeleteRoom() {
@@ -603,188 +514,55 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void showCreateContractDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Lập Hợp Đồng Thuê");
+    private void confirmKickTenant(User tenant) {
+        if (tenant == null || room == null) return;
+        String tenantName = !TextUtils.isEmpty(tenant.getFullName()) ? tenant.getFullName() : "thành viên";
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(40, 20, 40, 20);
+        new AlertDialog.Builder(this)
+                .setTitle("Mời rời khỏi phòng")
+                .setMessage("Xác nhận mời " + tenantName + " rời khỏi phòng này?")
+                .setPositiveButton("Xác nhận", (dialog, which) -> {
+                    AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                        tenant.setRoomId(null);
+                        tenant.setPendingRoomId(null);
+                        db.userDao().update(tenant);
+                        FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(tenant);
 
-        final EditText etTenantName = new EditText(this);
-        etTenantName.setHint("Họ và tên khách thuê");
-        layout.addView(etTenantName);
+                        String title = "Mời rời khỏi phòng";
+                        String message = "Chủ trọ đã mời bạn rời khỏi Phòng " + room.getRoomNumber() + ".";
+                        FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).sendNotificationToTenant(
+                                tenant.getId(),
+                                room.getId(),
+                                title,
+                                message,
+                                "ROOM_KICKED"
+                        );
 
-        final EditText etTenantPhone = new EditText(this);
-        etTenantPhone.setHint("Số điện thoại khách");
-        layout.addView(etTenantPhone);
+                        List<User> remainingTenants = db.userDao().getTenantsByRoom(room.getId());
+                        if (remainingTenants == null || remainingTenants.isEmpty()) {
+                            if (activeContract != null) {
+                                activeContract.setActive(false);
+                                db.contractDao().update(activeContract);
+                                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncContract(activeContract);
+                            }
 
-        final EditText etTenantIdCard = new EditText(this);
-        etTenantIdCard.setHint("Số CCCD khách thuê");
-        layout.addView(etTenantIdCard);
+                            String cleanNum = room.getRoomNumber() != null ? room.getRoomNumber().replaceAll("[^a-zA-Z0-9]", "") : "";
+                            String newToken = "JOIN" + cleanNum + "_" + (1000 + new Random().nextInt(9000));
+                            room.setStatus("TRONG");
+                            room.setCurrentBikeCount(0);
+                            room.setQrJoinToken(newToken);
+                            db.roomDao().update(room);
+                            FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncRoom(room);
+                        }
 
-        final EditText etDeposit = new EditText(this);
-        etDeposit.setHint("Tiền đặt cọc (VNĐ)");
-        etDeposit.setText(String.valueOf((long) room.getBasePrice()));
-        layout.addView(etDeposit);
-
-        final Calendar calStart = Calendar.getInstance();
-        final Calendar calEnd = Calendar.getInstance();
-        calEnd.add(Calendar.MONTH, 6);
-
-        final TextView tvDateRange = new TextView(this);
-        tvDateRange.setPadding(0, 20, 0, 10);
-        tvDateRange.setText("Thời hạn: " + sdf.format(calStart.getTime()) + " - " + sdf.format(calEnd.getTime()) + " (Bấm để đổi)");
-        tvDateRange.setTextColor(ContextCompat.getColor(this, R.color.black));
-        layout.addView(tvDateRange);
-
-        tvDateRange.setOnClickListener(v -> {
-            new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
-                calEnd.set(year, month, dayOfMonth);
-                tvDateRange.setText("Thời hạn: " + sdf.format(calStart.getTime()) + " - " + sdf.format(calEnd.getTime()) + " (Bấm để đổi)");
-            }, calEnd.get(Calendar.YEAR), calEnd.get(Calendar.MONTH), calEnd.get(Calendar.DAY_OF_MONTH)).show();
-        });
-
-        builder.setView(layout);
-        builder.setPositiveButton("LẬP HỢP ĐỒNG", (dialog, which) -> {
-            String name = etTenantName.getText().toString().trim();
-            String phone = etTenantPhone.getText().toString().trim();
-            String idCard = etTenantIdCard.getText().toString().trim();
-            String depStr = etDeposit.getText().toString().trim();
-
-            if (name.isEmpty() || phone.isEmpty()) {
-                Toast.makeText(this, "Vui lòng nhập tên và số điện thoại khách!", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            double deposit = 0.0;
-            try {
-                deposit = Double.parseDouble(depStr);
-            } catch (Exception ignored) {
-            }
-
-            final double finalDeposit = deposit;
-
-            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                User tenant = db.userDao().getUserByPhone(phone);
-                long tenantId;
-                if (tenant == null) {
-                    tenantId = System.currentTimeMillis();
-                    tenant = new User(name, phone, "123456", "TENANT", idCard, null, null, null, null, room.getId());
-                    tenant.setId(tenantId);
-                    db.userDao().insert(tenant);
-                } else {
-                    tenant.setFullName(name);
-                    tenant.setIdCard(idCard);
-                    tenant.setRoomId(room.getId());
-                    db.userDao().update(tenant);
-                    tenantId = tenant.getId();
-                }
-                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(tenant);
-
-                Contract old = db.contractDao().getActiveContractByRoom(room.getId());
-                if (old != null) {
-                    old.setActive(false);
-                    db.contractDao().update(old);
-                    FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncContract(old);
-                }
-
-                long newContractId = System.currentTimeMillis();
-                Contract newContract = new Contract(
-                        room.getOwnerId(),
-                        room.getId(),
-                        tenantId,
-                        calStart.getTimeInMillis(),
-                        calEnd.getTimeInMillis(),
-                        finalDeposit,
-                        true
-                );
-                newContract.setId(newContractId);
-                db.contractDao().insert(newContract);
-                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncContract(newContract);
-
-                room.setStatus("DANG_THUE");
-                db.roomDao().update(room);
-                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncRoom(room);
-
-                runOnUiThread(() -> {
-                    Toast.makeText(this, "Đã lập hợp đồng thành công!", Toast.LENGTH_SHORT).show();
-                    loadRoomAndContractData();
-                });
-            });
-        });
-        builder.setNegativeButton("HỦY", null);
-        builder.show();
-    }
-
-    private void showUpdateContractDialog() {
-        if (activeContract == null) return;
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Cập Nhật Hợp Đồng");
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(40, 20, 40, 20);
-
-        final Calendar calStart = Calendar.getInstance();
-        calStart.setTimeInMillis(activeContract.getStartDate());
-
-        final Calendar calEnd = Calendar.getInstance();
-        calEnd.setTimeInMillis(activeContract.getEndDate());
-
-        final TextView tvStartDate = new TextView(this);
-        tvStartDate.setPadding(0, 16, 0, 16);
-        tvStartDate.setText("Ngày bắt đầu: " + sdf.format(calStart.getTime()) + " (Bấm để đổi)");
-        layout.addView(tvStartDate);
-
-        tvStartDate.setOnClickListener(v -> {
-            new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
-                calStart.set(year, month, dayOfMonth);
-                tvStartDate.setText("Ngày bắt đầu: " + sdf.format(calStart.getTime()) + " (Bấm để đổi)");
-            }, calStart.get(Calendar.YEAR), calStart.get(Calendar.MONTH), calStart.get(Calendar.DAY_OF_MONTH)).show();
-        });
-
-        final TextView tvEndDate = new TextView(this);
-        tvEndDate.setPadding(0, 16, 0, 16);
-        tvEndDate.setText("Ngày kết thúc: " + sdf.format(calEnd.getTime()) + " (Bấm để đổi)");
-        layout.addView(tvEndDate);
-
-        tvEndDate.setOnClickListener(v -> {
-            new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
-                calEnd.set(year, month, dayOfMonth);
-                tvEndDate.setText("Ngày kết thúc: " + sdf.format(calEnd.getTime()) + " (Bấm để đổi)");
-            }, calEnd.get(Calendar.YEAR), calEnd.get(Calendar.MONTH), calEnd.get(Calendar.DAY_OF_MONTH)).show();
-        });
-
-        final EditText etDeposit = new EditText(this);
-        etDeposit.setHint("Tiền đặt cọc (VNĐ)");
-        etDeposit.setText(String.valueOf((long) activeContract.getDepositAmount()));
-        layout.addView(etDeposit);
-
-        builder.setView(layout);
-        builder.setPositiveButton("LƯU THAY ĐỔI", (dialog, which) -> {
-            double deposit = activeContract.getDepositAmount();
-            try {
-                deposit = Double.parseDouble(etDeposit.getText().toString().trim());
-            } catch (Exception ignored) {
-            }
-
-            activeContract.setStartDate(calStart.getTimeInMillis());
-            activeContract.setEndDate(calEnd.getTimeInMillis());
-            activeContract.setDepositAmount(deposit);
-
-            AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                db.contractDao().update(activeContract);
-                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncContract(activeContract);
-                runOnUiThread(() -> {
-                    Toast.makeText(this, "Đã cập nhật hợp đồng!", Toast.LENGTH_SHORT).show();
-                    loadRoomAndContractData();
-                });
-            });
-        });
-        builder.setNegativeButton("HỦY", null);
-        builder.show();
+                        runOnUiThread(() -> {
+                            Toast.makeText(this, "Đã mời " + tenantName + " rời khỏi phòng!", Toast.LENGTH_SHORT).show();
+                            loadRoomAndContractData();
+                        });
+                    });
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
     }
 
     private void confirmLiquidateContract() {
@@ -804,6 +582,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                         if (tenantsInRoom != null) {
                             for (User t : tenantsInRoom) {
                                 t.setRoomId(null);
+                                t.setPendingRoomId(null);
                                 db.userDao().update(t);
                                 FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(t);
                                 unassignedIds.add(t.getId());
@@ -811,13 +590,15 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                         }
                         if (currentTenant != null && !unassignedIds.contains(currentTenant.getId())) {
                             currentTenant.setRoomId(null);
+                            currentTenant.setPendingRoomId(null);
                             db.userDao().update(currentTenant);
                             FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncUser(currentTenant);
                         }
 
-                        String cleanNum = room.getRoomNumber().replaceAll("[^a-zA-Z0-9]", "");
+                        String cleanNum = room.getRoomNumber() != null ? room.getRoomNumber().replaceAll("[^a-zA-Z0-9]", "") : "";
                         String newToken = "JOIN" + cleanNum + "_" + (1000 + new Random().nextInt(9000));
                         room.setStatus("TRONG");
+                        room.setCurrentBikeCount(0);
                         room.setQrJoinToken(newToken);
                         db.roomDao().update(room);
                         FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).syncRoom(room);
@@ -830,45 +611,5 @@ public class RoomDetailContractActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Hủy", null)
                 .show();
-    }
-
-    private void handleRemindContractRenew() {
-        if (room == null) return;
-        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-            Set<Long> targetTenantIds = new HashSet<>();
-            List<User> tenants = db.userDao().getTenantsByRoom(room.getId());
-            if (tenants != null) {
-                for (User t : tenants) {
-                    if (t.getId() > 0) targetTenantIds.add(t.getId());
-                }
-            }
-            if (activeContract != null && activeContract.getTenantId() > 0) {
-                targetTenantIds.add(activeContract.getTenantId());
-            }
-            if (currentTenant != null && currentTenant.getId() > 0) {
-                targetTenantIds.add(currentTenant.getId());
-            }
-
-            if (targetTenantIds.isEmpty()) {
-                runOnUiThread(() -> Toast.makeText(this, "Không tìm thấy khách thuê để gửi thông báo!", Toast.LENGTH_SHORT).show());
-                return;
-            }
-
-            String expDateStr = (activeContract != null) ? sdf.format(new Date(activeContract.getEndDate())) : "sắp tới";
-            String title = "Thông báo hợp đồng thuê phòng";
-            String message = "Hợp đồng Phòng " + room.getRoomNumber() + " sắp đến hạn vào ngày " + expDateStr + ". Vui lòng liên hệ chủ trọ để gia hạn.";
-
-            for (Long targetTenantId : targetTenantIds) {
-                FirestoreSyncManager.getInstance(RoomDetailContractActivity.this).sendNotificationToTenant(
-                        targetTenantId,
-                        room.getId(),
-                        title,
-                        message,
-                        "CONTRACT_REMINDER"
-                );
-            }
-
-            runOnUiThread(() -> Toast.makeText(this, "Đã gửi thông báo nhắc gia hạn hợp đồng tới khách thuê!", Toast.LENGTH_SHORT).show());
-        });
     }
 }

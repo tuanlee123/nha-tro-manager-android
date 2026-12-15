@@ -466,10 +466,11 @@ public class CreateInvoiceActivity extends AppCompatActivity {
             }
 
             Contract activeContract = db.contractDao().getActiveContractByRoom(room.getId());
+            long resolvedOwnerId = room.getOwnerId();
 
             long newInvoiceId = System.currentTimeMillis();
             Invoice invoice = new Invoice(
-                    room.getOwnerId(),
+                    resolvedOwnerId,
                     room.getId(),
                     month,
                     year,
@@ -489,6 +490,9 @@ public class CreateInvoiceActivity extends AppCompatActivity {
                     System.currentTimeMillis()
             );
             invoice.setId(newInvoiceId);
+            invoice.setRoomId(room.getId());
+            invoice.setRoomNumber(room.getRoomNumber());
+            invoice.setOwnerId(resolvedOwnerId);
             invoice.setContractId(activeContract != null ? activeContract.getId() : 0L);
             invoice.setTenantId(activeContract != null ? activeContract.getTenantId() : 0L);
             invoice.setBillingFromDate(fromDateStr);

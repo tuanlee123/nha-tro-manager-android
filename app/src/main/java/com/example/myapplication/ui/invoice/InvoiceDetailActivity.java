@@ -22,6 +22,7 @@ import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
+import com.example.myapplication.utils.InvoiceDeleteHelper;
 import com.example.myapplication.utils.OwnerBottomNavHelper;
 import com.example.myapplication.utils.SessionManager;
 import com.google.android.material.button.MaterialButton;
@@ -69,6 +70,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private MaterialButton btnMarkAsPaid;
     private MaterialButton btnRemindTenantPay;
     private MaterialButton btnNotifyPaid;
+    private MaterialButton btnDeleteInvoice;
 
     private AppDatabase db;
     private SessionManager sessionManager;
@@ -77,7 +79,9 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private Room room;
     private User owner;
     private User tenant;
+    private User currentUser;
     private String allTenantNames;
+    private volatile boolean isDeleting = false;
 
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final SimpleDateFormat sdfDate = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
@@ -155,6 +159,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         btnMarkAsPaid = findViewById(R.id.btnMarkAsPaid);
         btnRemindTenantPay = findViewById(R.id.btnRemindTenantPay);
         btnNotifyPaid = findViewById(R.id.btnNotifyPaid);
+        btnDeleteInvoice = findViewById(R.id.btnDeleteInvoice);
     }
 
     private void setupListeners() {
@@ -163,27 +168,34 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         btnMarkAsPaid.setOnClickListener(v -> confirmMarkAsPaid());
         btnRemindTenantPay.setOnClickListener(v -> handleRemindTenantPay());
         btnNotifyPaid.setOnClickListener(v -> handleNotifyPaid());
+        btnDeleteInvoice.setOnClickListener(v ->
+                InvoiceDeleteHelper.confirmAndDelete(this, db, invoice, () -> isDeleting = true, this::finish));
     }
 
     private void loadInvoiceData() {
+        if (isDeleting || isFinishing() || isDestroyed()) {
+            return;
+        }
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            if (isDeleting) return;
             invoice = db.invoiceDao().getInvoiceById(invoiceId);
             if (invoice == null) {
                 runOnUiThread(() -> {
-                    Toast.makeText(this, "Hóa đơn không tồn tại!", Toast.LENGTH_SHORT).show();
-                    finish();
+                    if (!isDeleting && !isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, "Hóa đơn không tồn tại!", Toast.LENGTH_SHORT).show();
+                        finish();
+                    }
                 });
                 return;
             }
 
+            currentUser = db.userDao().getUserById(sessionManager.getUserId());
             room = db.roomDao().getRoomById(invoice.getRoomId());
 
             long targetOwnerId = (room != null && room.getOwnerId() > 0) ? room.getOwnerId() : invoice.getOwnerId();
             if (targetOwnerId > 0) {
                 owner = db.userDao().getUserById(targetOwnerId);
             } else {
-                long currentUserId = sessionManager.getUserId();
-                User currentUser = db.userDao().getUserById(currentUserId);
                 if (currentUser != null && "OWNER".equalsIgnoreCase(currentUser.getRole())) {
                     owner = currentUser;
                 } else {
@@ -218,7 +230,8 @@ public class InvoiceDetailActivity extends AppCompatActivity {
     private void bindInvoiceViews() {
         if (invoice == null) return;
 
-        String roomNum = room != null ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
+        String roomNum = room != null ? room.getRoomNumber()
+                : (!TextUtils.isEmpty(invoice.getRoomNumber()) ? invoice.getRoomNumber() : String.valueOf(invoice.getRoomId()));
         tvInvoiceDetailTitle.setText("Hóa Đơn Phòng " + roomNum);
         String tenantDisplay = !TextUtils.isEmpty(allTenantNames) ? allTenantNames
                 : (tenant != null ? tenant.getFullName() : null);
@@ -230,6 +243,15 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         } else {
             tvInvoiceBillingPeriod.setText("Kỳ thanh toán: Tháng " + invoice.getMonth() + "/" + invoice.getYear());
         }
+
+        boolean isOwner = currentUser != null
+                ? "OWNER".equalsIgnoreCase(currentUser.getRole())
+                : "OWNER".equalsIgnoreCase(sessionManager.getRole());
+        boolean isTenant = currentUser != null
+                ? "TENANT".equalsIgnoreCase(currentUser.getRole())
+                : "TENANT".equalsIgnoreCase(sessionManager.getRole());
+
+        btnDeleteInvoice.setVisibility(isOwner ? View.VISIBLE : View.GONE);
 
         // Status badge
         if (invoice.isPaid()) {
@@ -257,8 +279,6 @@ public class InvoiceDetailActivity extends AppCompatActivity {
             tvInvoiceDetailStatusBadge.setBackgroundResource(R.drawable.bg_badge_unpaid);
 
             tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.black));
-            boolean isOwner = "OWNER".equalsIgnoreCase(sessionManager.getRole());
-            boolean isTenant = "TENANT".equalsIgnoreCase(sessionManager.getRole());
             btnMarkAsPaid.setVisibility(isOwner ? View.VISIBLE : View.GONE);
             btnRemindTenantPay.setVisibility(isOwner ? View.VISIBLE : View.GONE);
             btnNotifyPaid.setVisibility(isTenant ? View.VISIBLE : View.GONE);
@@ -310,7 +330,8 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                 && !TextUtils.isEmpty(owner.getBankBin())
                 && !TextUtils.isEmpty(owner.getBankAccountNo());
 
-        String roomNum = room != null ? room.getRoomNumber() : String.valueOf(invoice.getRoomId());
+        String roomNum = room != null ? room.getRoomNumber()
+                : (!TextUtils.isEmpty(invoice.getRoomNumber()) ? invoice.getRoomNumber() : String.valueOf(invoice.getRoomId()));
         String addInfo = String.format(Locale.US, "P%s T%d%d", roomNum, invoice.getMonth(), invoice.getYear());
 
         if (!hasBankConfig) {
@@ -368,9 +389,9 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                 .setPositiveButton("Đã thu tiền", (dialog, which) -> {
                     long now = System.currentTimeMillis();
                     AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                        db.invoiceDao().markAsPaid(invoice.getId(), now);
                         invoice.setPaid(true);
                         invoice.setPaidAt(now);
+                        db.invoiceDao().update(invoice);
                         FirestoreSyncManager.getInstance(InvoiceDetailActivity.this).syncInvoice(invoice);
 
                         // Gửi thông báo xác nhận thanh toán tới TẤT CẢ khách thuê trong phòng
@@ -503,7 +524,7 @@ public class InvoiceDetailActivity extends AppCompatActivity {
                         );
 
                         runOnUiThread(() -> {
-                            btnNotifyPaid.setText("⏳ ĐÃ GỬI BÁO THANH TOÁN (CHỜ CHỦ XÁC NHẬN)");
+                            btnNotifyPaid.setText("ĐÃ GỬI BÁO THANH TOÁN (CHỜ CHỦ XÁC NHẬN)");
                             btnNotifyPaid.setEnabled(false);
                             Toast.makeText(this, "Đã gửi thông báo cho chủ trọ! Vui lòng chờ chủ trọ xác nhận.", Toast.LENGTH_SHORT).show();
                         });

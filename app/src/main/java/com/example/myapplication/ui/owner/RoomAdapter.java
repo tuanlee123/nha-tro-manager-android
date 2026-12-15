@@ -15,7 +15,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.myapplication.R;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
-import com.example.myapplication.ui.invoice.CreateInvoiceActivity;
 import com.google.android.material.card.MaterialCardView;
 
 import java.text.DecimalFormat;
@@ -41,7 +40,6 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
     public interface OnRoomActionListener {
         void onRoomClick(Room room);
         void onDebtClick(Room room);
-        void onRemindPayClick(Room room);
         void onApproveJoinClick(Room room, User pendingTenant);
         void onRejectJoinClick(Room room, User pendingTenant);
     }
@@ -118,23 +116,6 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
             if (listener != null) listener.onRoomClick(room);
         });
 
-        // Quick action buttons for occupied room
-        if (isOccupied) {
-            holder.layoutQuickActions.setVisibility(View.VISIBLE);
-            holder.btnQuickInvoice.setOnClickListener(v -> {
-                Intent intent = new Intent(holder.itemView.getContext(), CreateInvoiceActivity.class);
-                intent.putExtra(CreateInvoiceActivity.EXTRA_ROOM_ID, room.getId());
-                holder.itemView.getContext().startActivity(intent);
-            });
-            holder.btnQuickRemindPay.setOnClickListener(v -> {
-                if (listener != null) {
-                    listener.onRemindPayClick(room);
-                }
-            });
-        } else {
-            holder.layoutQuickActions.setVisibility(View.GONE);
-        }
-
         // Pending approval section
         if (item.pendingTenant != null) {
             holder.layoutPendingApprovalOwner.setVisibility(View.VISIBLE);
@@ -142,10 +123,10 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
             String pendingPhone = item.pendingTenant.getPhone() != null ? item.pendingTenant.getPhone() : "";
             if (isOccupied) {
                 holder.tvItemPendingTenant.setText("⏳ Xin ở ghép: " + pendingName + " - " + pendingPhone);
-                holder.btnApproveJoin.setText("✅ DUYỆT Ở GHÉP");
+                holder.btnApproveJoin.setText("DUYỆT Ở GHÉP");
             } else {
                 holder.tvItemPendingTenant.setText("⏳ Chờ duyệt: " + pendingName + " - " + pendingPhone);
-                holder.btnApproveJoin.setText("✅ DUYỆT VÀO PHÒNG");
+                holder.btnApproveJoin.setText("DUYỆT VÀO PHÒNG");
             }
             holder.btnApproveJoin.setOnClickListener(v -> {
                 if (listener != null) {
@@ -176,9 +157,6 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         TextView tvItemBikeCount;
         TextView tvItemTenantName;
         TextView tvItemToken;
-        LinearLayout layoutQuickActions;
-        Button btnQuickInvoice;
-        Button btnQuickRemindPay;
         LinearLayout layoutPendingApprovalOwner;
         TextView tvItemPendingTenant;
         Button btnApproveJoin;
@@ -194,9 +172,6 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
             tvItemBikeCount = itemView.findViewById(R.id.tvItemBikeCount);
             tvItemTenantName = itemView.findViewById(R.id.tvItemTenantName);
             tvItemToken = itemView.findViewById(R.id.tvItemToken);
-            layoutQuickActions = itemView.findViewById(R.id.layoutQuickActions);
-            btnQuickInvoice = itemView.findViewById(R.id.btnQuickInvoice);
-            btnQuickRemindPay = itemView.findViewById(R.id.btnQuickRemindPay);
             layoutPendingApprovalOwner = itemView.findViewById(R.id.layoutPendingApprovalOwner);
             tvItemPendingTenant = itemView.findViewById(R.id.tvItemPendingTenant);
             btnApproveJoin = itemView.findViewById(R.id.btnApproveJoin);

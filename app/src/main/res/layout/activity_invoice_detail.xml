@@ -403,6 +403,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
                         android:layout_marginTop="8dp"
+                        android:layout_gravity="center_horizontal"
+                        android:minWidth="180dp"
+                        android:paddingStart="24dp"
+                        android:paddingEnd="24dp"
+                        android:gravity="center"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:text="Tải lại mã QR"
@@ -410,8 +415,6 @@
                         android:textSize="12sp"
                         app:backgroundTint="@color/white"
                         app:cornerRadius="8dp"
-                        app:icon="@android:drawable/ic_menu_rotate"
-                        app:iconTint="@color/blue_primary"
                         app:strokeColor="@color/blue_primary"
                         app:strokeWidth="1dp" />
 
@@ -465,17 +468,9 @@
                     android:orientation="vertical"
                     android:visibility="gone">
 
-                    <ImageView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:contentDescription="Đã thanh toán"
-                        android:src="@android:drawable/checkbox_on_background"
-                        app:tint="@color/blue_primary" />
-
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
                         android:text="HÓA ĐƠN ĐÃ THANH TOÁN"
                         android:textColor="@color/black"
                         android:textSize="16sp"
@@ -499,30 +494,39 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:layout_marginBottom="28dp"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
 
             <!-- Xác nhận đã thu tiền Button (Chỉ hiện khi chưa thanh toán) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMarkAsPaid"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="52dp"
+                android:layout_gravity="center_horizontal"
+                android:minWidth="180dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:gravity="center"
                 android:text="XÁC NHẬN ĐÃ THU TIỀN"
                 android:textColor="@color/white"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/blue_primary"
-                app:cornerRadius="12dp"
-                app:icon="@android:drawable/checkbox_on_background"
-                app:iconTint="@color/white" />
+                app:cornerRadius="12dp" />
 
             <!-- Nhắc khách đóng tiền Button (Chỉ hiện khi chưa thanh toán & là Chủ trọ) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRemindTenantPay"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="50dp"
                 android:layout_marginTop="10dp"
-                android:text="🔔 NHẮC KHÁCH ĐÓNG TIỀN"
+                android:layout_gravity="center_horizontal"
+                android:minWidth="180dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:gravity="center"
+                android:text="NHẮC KHÁCH ĐÓNG TIỀN"
                 android:textColor="@color/blue_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -535,16 +539,38 @@
             <!-- Báo đã chuyển khoản Button (Chỉ hiện khi chưa thanh toán & là Khách thuê) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnNotifyPaid"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="52dp"
-                android:text="✅ BÁO ĐÃ CHUYỂN KHOẢN"
+                android:layout_gravity="center_horizontal"
+                android:minWidth="180dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:gravity="center"
+                android:text="BÁO ĐÃ CHUYỂN KHOẢN"
                 android:textColor="@color/white"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="@color/blue_primary"
                 app:cornerRadius="12dp"
-                app:icon="@android:drawable/checkbox_on_background"
-                app:iconTint="@color/white"
+                android:visibility="gone" />
+
+            <!-- Xóa biên lai Button (Chỉ hiện khi là Chủ trọ, cả đã thanh toán lẫn chưa thanh toán) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteInvoice"
+                android:layout_width="wrap_content"
+                android:layout_height="50dp"
+                android:layout_marginTop="10dp"
+                android:layout_gravity="center_horizontal"
+                android:minWidth="180dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:gravity="center"
+                android:text="XÓA BIÊN LAI"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/red_danger"
+                app:cornerRadius="12dp"
                 android:visibility="gone" />
         </LinearLayout>
 

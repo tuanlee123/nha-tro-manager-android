@@ -85,7 +85,7 @@
                             android:insetBottom="0dp"
                             android:paddingStart="12dp"
                             android:paddingEnd="12dp"
-                            android:text="+ Thêm phòng"
+                            android:text="Thêm phòng"
                             android:textAllCaps="false"
                             android:textColor="@color/white"
                             android:textSize="13sp"
@@ -408,7 +408,7 @@
                     android:textColor="@color/gray_text"
                     android:textSize="13sp" />
 
-                <!-- Month / Year Filter Card -->
+                <!-- Month / Year / Room Filter Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -422,51 +422,81 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:padding="12dp">
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="8dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="Tháng"
-                                android:textColor="@color/black"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                            <androidx.appcompat.widget.AppCompatSpinner
-                                android:id="@+id/spRevFilterMonth"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="4dp"
-                                android:background="@drawable/bg_input_border"
-                                android:paddingStart="6dp"
-                                android:paddingEnd="6dp" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Tháng"
+                                    android:textColor="@color/black"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+
+                                <androidx.appcompat.widget.AppCompatSpinner
+                                    android:id="@+id/spRevFilterMonth"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="44dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="@drawable/bg_input_border"
+                                    android:paddingStart="6dp"
+                                    android:paddingEnd="6dp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Năm"
+                                    android:textColor="@color/black"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+
+                                <androidx.appcompat.widget.AppCompatSpinner
+                                    android:id="@+id/spRevFilterYear"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="44dp"
+                                    android:layout_marginTop="4dp"
+                                    android:background="@drawable/bg_input_border"
+                                    android:paddingStart="6dp"
+                                    android:paddingEnd="6dp" />
+                            </LinearLayout>
                         </LinearLayout>
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_marginTop="10dp"
                             android:orientation="vertical">
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Năm"
+                                android:text="Phòng"
                                 android:textColor="@color/black"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
                             <androidx.appcompat.widget.AppCompatSpinner
-                                android:id="@+id/spRevFilterYear"
+                                android:id="@+id/spinnerFilterRoom"
                                 android:layout_width="match_parent"
                                 android:layout_height="44dp"
                                 android:layout_marginTop="4dp"
@@ -758,7 +788,7 @@
                     android:textColor="@color/gray_text"
                     android:textSize="13sp" />
 
-                <!-- Owner Account Info Card -->
+                <!-- Owner Account Info & Hostel Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -778,75 +808,70 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="THÔNG TIN CHỦ TRỌ"
+                            android:text="THÔNG TIN CHỦ TRỌ &amp; KHU TRỌ"
                             android:textColor="@color/black"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
+                        <!-- 1. Tên khu trọ -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:hint="Tên khu trọ (*)"
+                            app:boxBackgroundColor="@color/white"
+                            app:boxStrokeColor="@color/box_stroke_selector">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etAccountBoardingHouse"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textCapWords"
+                                android:textColor="@color/black" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 2. Họ và tên chủ trọ -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:hint="Họ và tên chủ trọ (*)"
+                            app:boxBackgroundColor="@color/white"
+                            app:boxStrokeColor="@color/box_stroke_selector">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etAccountFullName"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPersonName"
+                                android:textColor="@color/black" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 3. Số điện thoại -->
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:hint="Số điện thoại (*)"
+                            app:boxBackgroundColor="@color/white"
+                            app:boxStrokeColor="@color/box_stroke_selector">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etAccountPhone"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="phone"
+                                android:textColor="@color/black" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <!-- 4. Vai trò (cố định) -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="Họ và tên"
-                                android:textColor="@color/gray_text"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tvAccountFullName"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Chủ trọ"
-                                android:textColor="@color/black"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginTop="10dp"
-                            android:layout_marginBottom="10dp"
-                            android:background="@color/divider" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="Số điện thoại"
-                                android:textColor="@color/gray_text"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tvAccountPhone"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="—"
-                                android:textColor="@color/black"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginTop="10dp"
-                            android:layout_marginBottom="10dp"
-                            android:background="@color/divider" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
                             android:orientation="horizontal">
 
                             <TextView
@@ -866,6 +891,25 @@
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
+                        <!-- Nút LƯU THÔNG TIN -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSaveAccountInfo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="16dp"
+                            android:layout_gravity="center_horizontal"
+                            android:minWidth="180dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:gravity="center"
+                            android:text="LƯU THÔNG TIN"
+                            android:textColor="@color/white"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/blue_primary"
+                            app:cornerRadius="10dp" />
+
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -889,7 +933,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="⚙ CẤU HÌNH KHU TRỌ &amp; VIETQR"
+                            android:text="CẤU HÌNH TÀI KHOẢN VIETQR"
                             android:textColor="@color/black"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -901,24 +945,6 @@
                             android:text="Cấu hình tài khoản ngân hàng để tự động tạo mã VietQR chuyển khoản chính xác cho khách thuê."
                             android:textColor="@color/gray_text"
                             android:textSize="12sp" />
-
-                        <!-- Tên khu trọ -->
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:hint="Tên khu trọ (*)"
-                            app:boxBackgroundColor="@color/white"
-                            app:boxStrokeColor="@color/box_stroke_selector">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etAccountBoardingHouse"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="textCapWords"
-                                android:textColor="@color/black" />
-                        </com.google.android.material.textfield.TextInputLayout>
 
                         <!-- Chọn ngân hàng -->
                         <TextView
@@ -976,10 +1002,15 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSaveVietQrTab"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="48dp"
                             android:layout_marginTop="16dp"
-                            android:text="💾 LƯU CẤU HÌNH VIETQR"
+                            android:layout_gravity="center_horizontal"
+                            android:minWidth="180dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:gravity="center"
+                            android:text="LƯU CẤU HÌNH VIETQR"
                             android:textColor="@color/white"
                             android:textSize="14sp"
                             android:textStyle="bold"
@@ -992,18 +1023,21 @@
                 <!-- Logout Button -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLogoutOwner"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginTop="18dp"
                     android:layout_marginBottom="16dp"
+                    android:layout_gravity="center_horizontal"
+                    android:minWidth="180dp"
+                    android:paddingStart="24dp"
+                    android:paddingEnd="24dp"
+                    android:gravity="center"
                     android:text="ĐĂNG XUẤT"
                     android:textColor="@color/white"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     app:backgroundTint="@color/red_danger"
-                    app:cornerRadius="10dp"
-                    app:icon="@android:drawable/ic_lock_power_off"
-                    app:iconTint="@color/white" />
+                    app:cornerRadius="10dp" />
 
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>

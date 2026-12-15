@@ -43,9 +43,7 @@
                 android:textColor="@color/white"
                 android:textSize="12sp"
                 app:backgroundTint="@color/red_danger"
-                app:cornerRadius="8dp"
-                app:icon="@android:drawable/ic_lock_power_off"
-                app:iconTint="@color/white" />
+                app:cornerRadius="8dp" />
         </RelativeLayout>
 
         <!-- Illustration / Icon -->
@@ -112,15 +110,18 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnScanQr"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="54dp"
                     android:layout_marginTop="16dp"
+                    android:layout_gravity="center_horizontal"
+                    android:minWidth="180dp"
+                    android:paddingStart="24dp"
+                    android:paddingEnd="24dp"
+                    android:gravity="center"
                     android:text="@string/btn_scan_qr"
                     android:textColor="@color/white"
                     android:textSize="15sp"
                     android:textStyle="bold"
-                    app:icon="@android:drawable/ic_menu_camera"
-                    app:iconTint="@color/white"
                     app:cornerRadius="12dp"
                     app:backgroundTint="@color/blue_primary" />
 
@@ -212,9 +213,14 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnConfirmJoin"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="54dp"
                     android:layout_marginTop="16dp"
+                    android:layout_gravity="center_horizontal"
+                    android:minWidth="180dp"
+                    android:paddingStart="24dp"
+                    android:paddingEnd="24dp"
+                    android:gravity="center"
                     android:text="@string/btn_confirm_join"
                     android:textColor="@color/white"
                     android:textSize="15sp"

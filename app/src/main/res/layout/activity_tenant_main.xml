@@ -75,9 +75,7 @@
                 android:textColor="@color/white"
                 android:textSize="12sp"
                 app:backgroundTint="@color/red_danger"
-                app:cornerRadius="8dp"
-                app:icon="@android:drawable/ic_lock_power_off"
-                app:iconTint="@color/white" />
+                app:cornerRadius="8dp" />
         </LinearLayout>
     </RelativeLayout>
 
@@ -147,10 +145,15 @@
                         <!-- BIG SCAN QR BUTTON -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnScanQrJoinRoom"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="50dp"
                             android:layout_marginTop="20dp"
-                            android:text="📷 QUÉT MÃ QR NHẬN PHÒNG"
+                            android:layout_gravity="center_horizontal"
+                            android:minWidth="180dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:gravity="center"
+                            android:text="QUÉT MÃ QR NHẬN PHÒNG"
                             android:textColor="@color/white"
                             android:textSize="14sp"
                             android:textStyle="bold"
@@ -258,10 +261,15 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnCancelJoinRequest"
                             style="@style/Widget.MaterialComponents.Button"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="48dp"
                             android:layout_marginTop="20dp"
-                            android:text="❌ HỦY YÊU CẦU"
+                            android:layout_gravity="center_horizontal"
+                            android:minWidth="180dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:gravity="center"
+                            android:text="HỦY YÊU CẦU"
                             android:textColor="@color/white"
                             android:textSize="14sp"
                             android:textStyle="bold"

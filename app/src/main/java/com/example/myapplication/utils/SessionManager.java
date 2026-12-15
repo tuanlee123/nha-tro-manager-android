@@ -35,6 +35,12 @@ public class SessionManager {
         editor.apply();
     }
 
+    public void updateUserInfo(String fullName, String phone) {
+        editor.putString(KEY_FULL_NAME, fullName);
+        editor.putString(KEY_PHONE, phone);
+        editor.apply();
+    }
+
     public boolean isLoggedIn() {
         return pref.getBoolean(KEY_IS_LOGGED_IN, false);
     }

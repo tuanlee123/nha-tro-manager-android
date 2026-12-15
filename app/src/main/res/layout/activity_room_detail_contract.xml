@@ -221,6 +221,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
                         android:layout_marginTop="12dp"
+                        android:layout_gravity="center_horizontal"
+                        android:minWidth="180dp"
+                        android:paddingStart="24dp"
+                        android:paddingEnd="24dp"
+                        android:gravity="center"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:text="ĐỔI MÃ QR MỚI"
@@ -229,8 +234,6 @@
                         android:textStyle="bold"
                         app:backgroundTint="@color/white"
                         app:cornerRadius="8dp"
-                        app:icon="@android:drawable/ic_menu_rotate"
-                        app:iconTint="@color/blue_primary"
                         app:strokeColor="@color/blue_primary"
                         app:strokeWidth="1dp" />
 
@@ -274,7 +277,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
                             android:layout_centerVertical="true"
-                            android:text="0/4 người"
+                            android:text="0 người"
                             android:textColor="@color/gray_text"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -304,23 +307,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:gravity="center"
-                            android:text="Đưa mã QR phía trên cho khách quét hoặc lập hợp đồng mới ngay tại đây."
+                            android:text="Đưa mã QR phía trên để khách thuê quét xin vào phòng."
                             android:textColor="@color/gray_text"
                             android:textSize="13sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnCreateContract"
-                            android:layout_width="wrap_content"
-                            android:layout_height="44dp"
-                            android:layout_marginTop="14dp"
-                            android:text="LẬP HỢP ĐỒNG / THÊM KHÁCH"
-                            android:textColor="@color/white"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/blue_primary"
-                            app:cornerRadius="10dp"
-                            app:icon="@android:drawable/ic_input_add"
-                            app:iconTint="@color/white" />
                     </LinearLayout>
 
                     <!-- STATE 2: PHÒNG ĐANG THUÊ -->
@@ -339,157 +328,23 @@
                             android:layout_height="wrap_content"
                             android:orientation="vertical" />
 
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginVertical="12dp"
-                            android:background="@color/divider" />
-
-                        <!-- Contract Info Section -->
-                        <RelativeLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_alignParentStart="true"
-                                android:layout_centerVertical="true"
-                                android:text="Hợp đồng thuê hiện tại:"
-                                android:textColor="@color/black"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnUpdateContract"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="32dp"
-                                android:layout_alignParentEnd="true"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
-                                android:minWidth="0dp"
-                                android:paddingHorizontal="10dp"
-                                android:text="Sửa HĐ"
-                                android:textAllCaps="false"
-                                android:textColor="@color/blue_primary"
-                                android:textSize="11sp"
-                                android:textStyle="bold"
-                                app:backgroundTint="@color/white"
-                                app:cornerRadius="8dp"
-                                app:strokeColor="@color/blue_primary"
-                                app:strokeWidth="1dp" />
-                        </RelativeLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Ngày bắt đầu: "
-                                android:textColor="@color/gray_text"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tvDetailStartDate"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="01/01/2026"
-                                android:textColor="@color/black"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Ngày kết thúc: "
-                                android:textColor="@color/gray_text"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tvDetailEndDate"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="01/07/2026"
-                                android:textColor="@color/black"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Tiền đặt cọc: "
-                                android:textColor="@color/gray_text"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tvDetailDeposit"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="2,500,000 đ"
-                                android:textColor="@color/black"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/tvDetailDaysRemaining"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:background="@color/gray_bg"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="5dp"
-                            android:text="⏳ Còn 45 ngày nữa hết hạn"
-                            android:textColor="@color/black"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <!-- Action buttons: Liquidate & Remind Renew -->
+                        <!-- Action button: Liquidate -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnLiquidateContract"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="44dp"
                             android:layout_marginTop="14dp"
+                            android:layout_gravity="center_horizontal"
+                            android:minWidth="180dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:gravity="center"
                             android:text="THANH LÝ / TRẢ PHÒNG"
                             android:textColor="@color/white"
                             android:textSize="13sp"
                             android:textStyle="bold"
                             app:backgroundTint="@color/red_danger"
                             app:cornerRadius="10dp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnRemindContractRenew"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="44dp"
-                            android:layout_marginTop="8dp"
-                            android:text="🔔 Nhắc gia hạn"
-                            android:textColor="@color/blue_primary"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/white"
-                            app:cornerRadius="10dp"
-                            app:strokeColor="@color/blue_primary"
-                            app:strokeWidth="1dp" />
 
                     </LinearLayout>
 
@@ -586,13 +441,19 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
+                        android:gravity="center_horizontal"
                         android:orientation="vertical">
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnGoCreateInvoice"
-                            android:layout_width="match_parent"
-                            android:layout_height="46dp"
-                            android:text="+ TẠO HÓA ĐƠN"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center_horizontal"
+                            android:minWidth="230dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:gravity="center"
+                            android:text="TẠO HÓA ĐƠN"
                             android:textColor="@color/white"
                             android:textSize="13sp"
                             android:textStyle="bold"
@@ -602,10 +463,15 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewPaidInvoices"
                             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="44dp"
                             android:layout_marginTop="8dp"
-                            android:text="📋 DANH SÁCH HÓA ĐƠN"
+                            android:layout_gravity="center_horizontal"
+                            android:minWidth="230dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:gravity="center"
+                            android:text="DANH SÁCH HÓA ĐƠN"
                             android:textColor="@color/blue_primary"
                             android:textSize="13sp"
                             android:textStyle="bold"
@@ -617,10 +483,15 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewLatestInvoice"
                             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="44dp"
                             android:layout_marginTop="8dp"
-                            android:text="👁 XEM HÓA ĐƠN GẦN NHẤT"
+                            android:layout_gravity="center_horizontal"
+                            android:minWidth="230dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:gravity="center"
+                            android:text="XEM HÓA ĐƠN GẦN NHẤT"
                             android:textColor="@color/blue_primary"
                             android:textSize="13sp"
                             android:textStyle="bold"

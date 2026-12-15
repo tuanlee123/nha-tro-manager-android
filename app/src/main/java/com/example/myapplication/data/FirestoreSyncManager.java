@@ -33,6 +33,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.util.List;
@@ -223,7 +224,7 @@ public class FirestoreSyncManager {
                         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
                             boolean hasChanges = false;
                             for (DocumentChange dc : snapshots.getDocumentChanges()) {
-                                Invoice inv = dc.getDocument().toObject(Invoice.class);
+                                Invoice inv = parseInvoiceSnapshot(dc.getDocument());
                                 if (inv != null) {
                                     if (dc.getType() == DocumentChange.Type.ADDED ||
                                             dc.getType() == DocumentChange.Type.MODIFIED) {
@@ -315,11 +316,27 @@ public class FirestoreSyncManager {
                 .addOnFailureListener(e -> Log.e(TAG, "Failed to delete contract from cloud", e));
     }
 
+    @Nullable
+    private Invoice parseInvoiceSnapshot(@Nullable DocumentSnapshot doc) {
+        if (doc == null || !doc.exists()) return null;
+        Invoice inv = doc.toObject(Invoice.class);
+        if (inv != null) {
+            Boolean paidFlag = doc.getBoolean("isPaid");
+            if (paidFlag == null) {
+                paidFlag = doc.getBoolean("paid");
+            }
+            if (paidFlag != null) {
+                inv.setPaid(paidFlag);
+            }
+        }
+        return inv;
+    }
+
     public void syncInvoice(Invoice invoice) {
         if (invoice == null || invoice.getId() <= 0) return;
         firestore.collection(COLLECTION_INVOICES)
                 .document(String.valueOf(invoice.getId()))
-                .set(invoice)
+                .set(invoice, SetOptions.merge())
                 .addOnSuccessListener(aVoid -> Log.d(TAG, "Synced invoice " + invoice.getId()))
                 .addOnFailureListener(e -> Log.e(TAG, "Failed to sync invoice", e));
     }
@@ -538,7 +555,7 @@ public class FirestoreSyncManager {
                             }
                             if (taskInvoices.isSuccessful() && taskInvoices.getResult() != null) {
                                 for (DocumentSnapshot doc : taskInvoices.getResult().getDocuments()) {
-                                    Invoice inv = doc.toObject(Invoice.class);
+                                    Invoice inv = parseInvoiceSnapshot(doc);
                                     if (inv != null) db.invoiceDao().insert(inv);
                                 }
                             }
@@ -596,7 +613,7 @@ public class FirestoreSyncManager {
                                 }
                                 if (taskInvoices.isSuccessful() && taskInvoices.getResult() != null) {
                                     for (DocumentSnapshot doc : taskInvoices.getResult().getDocuments()) {
-                                        Invoice inv = doc.toObject(Invoice.class);
+                                        Invoice inv = parseInvoiceSnapshot(doc);
                                         if (inv != null) db.invoiceDao().insert(inv);
                                     }
                                 }

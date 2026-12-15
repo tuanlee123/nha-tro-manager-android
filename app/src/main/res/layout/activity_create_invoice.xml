@@ -639,18 +639,21 @@
         <!-- Submit Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSubmitInvoice"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="52dp"
             android:layout_marginTop="20dp"
             android:layout_marginBottom="16dp"
+            android:layout_gravity="center_horizontal"
+            android:minWidth="180dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:gravity="center"
             android:text="XUẤT HÓA ĐƠN &amp; TẠO MÃ VIETQR"
             android:textColor="@color/white"
             android:textSize="15sp"
             android:textStyle="bold"
             app:backgroundTint="@color/blue_primary"
-            app:cornerRadius="12dp"
-            app:icon="@android:drawable/ic_menu_save"
-            app:iconTint="@color/white" />
+            app:cornerRadius="12dp" />
 
         </LinearLayout>
     </ScrollView>

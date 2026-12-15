@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.invoice;
 
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -62,10 +63,16 @@ public class InvoiceHistoryAdapter extends RecyclerView.Adapter<InvoiceHistoryAd
         Invoice invoice = invoices.get(position);
 
         String roomNum = roomNumberMap.get(invoice.getRoomId());
-        if (roomNum == null) {
+        if (TextUtils.isEmpty(roomNum)) {
+            roomNum = invoice.getRoomNumber();
+        }
+        if (TextUtils.isEmpty(roomNum)) {
             roomNum = String.valueOf(invoice.getRoomId());
         }
-        holder.tvHistoryRoomNumber.setText("Phòng " + roomNum);
+        String displayRoom = roomNum.trim().toLowerCase(Locale.getDefault()).startsWith("phòng")
+                ? roomNum.trim()
+                : "Phòng " + roomNum.trim();
+        holder.tvHistoryRoomNumber.setText(displayRoom);
         holder.tvHistoryMonthYear.setText(String.format(Locale.getDefault(), "• Tháng %02d/%d", invoice.getMonth(), invoice.getYear()));
 
         int elecUsed = invoice.getNewElec() - invoice.getOldElec();

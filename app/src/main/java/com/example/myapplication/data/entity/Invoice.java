@@ -3,6 +3,8 @@ package com.example.myapplication.data.entity;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
+import com.google.firebase.firestore.PropertyName;
+
 @Entity(tableName = "invoices")
 public class Invoice {
     @PrimaryKey(autoGenerate = true)
@@ -10,6 +12,7 @@ public class Invoice {
 
     private long ownerId; // ID of the OWNER who manages this invoice
     private long roomId;
+    private String roomNumber;
     private long contractId;
     private long tenantId;
     private int month;
@@ -25,6 +28,7 @@ public class Invoice {
     private double serviceFee; // wifi + rác
     private double roomPrice;
     private double totalAmount;
+    @PropertyName("isPaid")
     private boolean isPaid;
     private long paidAt;
     private long createdAt;
@@ -103,6 +107,14 @@ public class Invoice {
 
     public void setRoomId(long roomId) {
         this.roomId = roomId;
+    }
+
+    public String getRoomNumber() {
+        return roomNumber;
+    }
+
+    public void setRoomNumber(String roomNumber) {
+        this.roomNumber = roomNumber;
     }
 
     public long getContractId() {
@@ -225,10 +237,12 @@ public class Invoice {
         this.totalAmount = totalAmount;
     }
 
+    @PropertyName("isPaid")
     public boolean isPaid() {
         return isPaid;
     }
 
+    @PropertyName("isPaid")
     public void setPaid(boolean paid) {
         isPaid = paid;
     }

@@ -2,8 +2,11 @@ package com.example.myapplication.data.database;
 
 import android.content.Context;
 
+import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.RoomDatabase;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.myapplication.data.dao.ContractDao;
 import com.example.myapplication.data.dao.InvoiceDao;
@@ -18,11 +21,18 @@ import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {User.class, Room.class, Contract.class, Invoice.class}, version = 5, exportSchema = false)
+@Database(entities = {User.class, Room.class, Contract.class, Invoice.class}, version = 6, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
     private static final ExecutorService databaseWriteExecutor = Executors.newSingleThreadExecutor();
+
+    private static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE invoices ADD COLUMN roomNumber TEXT");
+        }
+    };
 
     public abstract UserDao userDao();
     public abstract RoomDao roomDao();
@@ -42,6 +52,7 @@ public abstract class AppDatabase extends RoomDatabase {
                                     AppDatabase.class,
                                     "motel_manager.db"
                             )
+                            .addMigrations(MIGRATION_5_6)
                             .fallbackToDestructiveMigration()
                             .build();
                 }
@@ -159,6 +170,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     0L,
                     System.currentTimeMillis()
             );
+            invoice101.setRoomNumber("101");
             long invoice101Id = db.invoiceDao().insert(invoice101);
             invoice101.setId(invoice101Id);
 
@@ -223,6 +235,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     now - 15L * dayMs,
                     now - 20L * dayMs
             );
+            invoice102Paid.setRoomNumber("102");
             invoice102Paid.setContractId(contract102Id);
             invoice102Paid.setTenantId(tenant2Id);
             long invoice102PaidId = db.invoiceDao().insert(invoice102Paid);

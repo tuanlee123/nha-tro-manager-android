@@ -11,6 +11,7 @@ import com.example.myapplication.R;
 import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.Room;
+import com.example.myapplication.utils.OwnerBottomNavHelper;
 import com.example.myapplication.utils.SessionManager;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -50,11 +51,18 @@ public class RoomFormActivity extends AppCompatActivity {
         roomId = getIntent().getLongExtra(EXTRA_ROOM_ID, -1L);
 
         initViews();
+        OwnerBottomNavHelper.setup(this, R.id.nav_rooms);
         setupListeners();
 
         if (roomId > 0) {
             loadRoomData();
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        OwnerBottomNavHelper.setup(this, R.id.nav_rooms);
     }
 
     private void initViews() {
