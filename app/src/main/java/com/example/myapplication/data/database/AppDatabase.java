@@ -10,8 +10,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.myapplication.data.dao.ContractDao;
 import com.example.myapplication.data.dao.InvoiceDao;
+import com.example.myapplication.data.dao.NotificationDao;
 import com.example.myapplication.data.dao.RoomDao;
 import com.example.myapplication.data.dao.UserDao;
+import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
@@ -21,7 +23,7 @@ import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {User.class, Room.class, Contract.class, Invoice.class}, version = 6, exportSchema = false)
+@Database(entities = {User.class, Room.class, Contract.class, Invoice.class, AppNotification.class}, version = 7, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
@@ -38,6 +40,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract RoomDao roomDao();
     public abstract ContractDao contractDao();
     public abstract InvoiceDao invoiceDao();
+    public abstract NotificationDao notificationDao();
 
     public static ExecutorService getDatabaseWriteExecutor() {
         return databaseWriteExecutor;

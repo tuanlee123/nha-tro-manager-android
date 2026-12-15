@@ -243,7 +243,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="16dp"
                             android:gravity="center"
-                            android:text="⏳ Đang chờ chủ trọ duyệt vào Phòng 101"
+                            android:text="Đang chờ chủ trọ duyệt vào Phòng 101"
                             android:textColor="@color/black"
                             android:textSize="17sp"
                             android:textStyle="bold" />
@@ -343,6 +343,29 @@
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Ngày vào phòng: "
+                                android:textColor="@color/gray_text"
+                                android:textSize="13sp" />
+
+                            <TextView
+                                android:id="@+id/tvTenantJoinDate"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="01/01/2026"
+                                android:textColor="@color/black"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
@@ -355,7 +378,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:lineSpacingExtra="3dp"
-                            android:text="⚡ Điện: 3,500 đ/kWh | 💧 Nước: 15,000 đ/khối\n📶 Wifi: 50,000 đ/tháng | 🗑️ Rác: 20,000 đ/tháng"
+                            android:text="Điện: 3,500 đ/kWh | Nước: 15,000 đ/khối\nWifi: 50,000 đ/tháng | Rác: 20,000 đ/tháng"
                             android:textColor="@color/gray_text"
                             android:textSize="13sp" />
 
@@ -372,7 +395,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="🛵 Xe máy: 100,000 đ/xe/tháng"
+                                android:text="Phí xe: 100,000 đ/xe/tháng"
                                 android:textColor="@color/gray_text"
                                 android:textSize="13sp" />
 
@@ -388,94 +411,6 @@
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
-
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- CARD 2: HỢP ĐỒNG THUÊ -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    app:cardBackgroundColor="@color/card_bg"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="2dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="THÔNG TIN HỢP ĐỒNG"
-                            android:textColor="@color/black"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Thời hạn: "
-                                android:textColor="@color/gray_text"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tvTenantContractPeriod"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="01/01/2026 - 01/07/2026"
-                                android:textColor="@color/black"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Tiền đặt cọc: "
-                                android:textColor="@color/gray_text"
-                                android:textSize="13sp" />
-
-                            <TextView
-                                android:id="@+id/tvTenantContractDeposit"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="2,500,000 đ"
-                                android:textColor="@color/black"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- Days remaining badge -->
-                        <TextView
-                            android:id="@+id/tvTenantDaysRemaining"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:background="@color/gray_bg"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="5dp"
-                            android:text="⏳ Hạn hợp đồng: Còn 45 ngày"
-                            android:textColor="@color/black"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

@@ -76,10 +76,8 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     private TextView tvTenantBikeFee;
     private TextView tvTenantBikeCount;
 
-    // Card 2: Contract Info
-    private TextView tvTenantContractPeriod;
-    private TextView tvTenantContractDeposit;
-    private TextView tvTenantDaysRemaining;
+    // Card 1 extra: Join Date
+    private TextView tvTenantJoinDate;
 
     // Card 3: Invoices
     private TextView tvNoTenantInvoices;
@@ -173,13 +171,10 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         layoutHasRoom = findViewById(R.id.layoutHasRoom);
         tvTenantRoomNumber = findViewById(R.id.tvTenantRoomNumber);
         tvTenantRoomPrice = findViewById(R.id.tvTenantRoomPrice);
+        tvTenantJoinDate = findViewById(R.id.tvTenantJoinDate);
         tvTenantUtilityRates = findViewById(R.id.tvTenantUtilityRates);
         tvTenantBikeFee = findViewById(R.id.tvTenantBikeFee);
         tvTenantBikeCount = findViewById(R.id.tvTenantBikeCount);
-
-        tvTenantContractPeriod = findViewById(R.id.tvTenantContractPeriod);
-        tvTenantContractDeposit = findViewById(R.id.tvTenantContractDeposit);
-        tvTenantDaysRemaining = findViewById(R.id.tvTenantDaysRemaining);
 
         tvNoTenantInvoices = findViewById(R.id.tvNoTenantInvoices);
         rvTenantInvoices = findViewById(R.id.rvTenantInvoices);
@@ -190,7 +185,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     }
 
     private void setupRecyclerView() {
-        invoiceAdapter = new InvoiceHistoryAdapter(this);
+        invoiceAdapter = new InvoiceHistoryAdapter(this, true);
         rvTenantInvoices.setLayoutManager(new LinearLayoutManager(this));
         rvTenantInvoices.setAdapter(invoiceAdapter);
     }
@@ -263,7 +258,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                         layoutPendingApproval.setVisibility(View.VISIBLE);
                         layoutHasRoom.setVisibility(View.GONE);
                         btnLeaveRoomTenant.setVisibility(View.GONE);
-                        tvPendingRoomStatus.setText("⏳ Đang chờ chủ trọ duyệt vào Phòng " + pendingRoomNum);
+                        tvPendingRoomStatus.setText("Đang chờ chủ trọ duyệt vào Phòng " + pendingRoomNum);
 
                         if (finalOwner != null && finalOwner.getBoardingHouseName() != null) {
                             tvTenantBoardingHouse.setText(finalOwner.getBoardingHouseName());
@@ -346,7 +341,6 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                     }
 
                     bindRoomData(occupantCount);
-                    bindContractData();
                     bindInvoicesData(invoices, map);
                 });
             }
@@ -360,47 +354,22 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         tvTenantRoomNumber.setText("Phòng " + currentRoom.getRoomNumber() + " (" + occupantCount + "/" + maxTenants + " người)");
         tvTenantRoomPrice.setText("Giá thuê cơ bản: " + df.format(currentRoom.getBasePrice()) + " đ/tháng");
 
+        if (currentContract != null && currentContract.getStartDate() > 0) {
+            tvTenantJoinDate.setText(sdf.format(new Date(currentContract.getStartDate())));
+        } else {
+            tvTenantJoinDate.setText("Chưa xác định");
+        }
+
         String rates = String.format(Locale.getDefault(),
-                "⚡ Điện: %s đ/kWh | 💧 Nước: %s đ/khối\n📶 Wifi: %s đ/tháng | 🗑️ Rác: %s đ/tháng",
+                "Điện: %s đ/kWh | Nước: %s đ/khối\nWifi: %s đ/tháng | Rác: %s đ/tháng",
                 df.format(currentRoom.getElecUnitPrice()),
                 df.format(currentRoom.getWaterUnitPrice()),
                 df.format(currentRoom.getWifiFee()),
                 df.format(currentRoom.getGarbageFee()));
         tvTenantUtilityRates.setText(rates);
 
-        tvTenantBikeFee.setText("🛵 Phí xe: " + df.format(currentRoom.getBikeUnitPrice()) + " đ/xe/tháng");
+        tvTenantBikeFee.setText("Phí xe: " + df.format(currentRoom.getBikeUnitPrice()) + " đ/xe/tháng");
         tvTenantBikeCount.setText(currentRoom.getCurrentBikeCount() + " xe đăng ký");
-    }
-
-    private void bindContractData() {
-        if (currentContract != null) {
-            tvTenantContractPeriod.setText(sdf.format(new Date(currentContract.getStartDate())) + " - " + sdf.format(new Date(currentContract.getEndDate())));
-            tvTenantContractDeposit.setText(df.format(currentContract.getDepositAmount()) + " đ");
-
-            long now = System.currentTimeMillis();
-            long remainingMs = currentContract.getEndDate() - now;
-            long remainingDays = remainingMs / (24L * 60 * 60 * 1000L);
-
-            if (remainingDays < 0) {
-                tvTenantDaysRemaining.setText("⚠️ Đã quá hạn hợp đồng " + Math.abs(remainingDays) + " ngày!");
-                tvTenantDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
-                tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
-            } else if (remainingDays <= 15) {
-                tvTenantDaysRemaining.setText("⚠️ Sắp hết hạn! Còn " + remainingDays + " ngày");
-                tvTenantDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
-                tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
-            } else {
-                tvTenantDaysRemaining.setText("⏳ Hạn hợp đồng: Còn " + remainingDays + " ngày");
-                tvTenantDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
-                tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
-            }
-        } else {
-            tvTenantContractPeriod.setText("Chưa có hợp đồng chính thức");
-            tvTenantContractDeposit.setText("0 đ");
-            tvTenantDaysRemaining.setText("⏳ Chưa xác định hạn");
-            tvTenantDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
-            tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.gray_text));
-        }
     }
 
     private void bindInvoicesData(List<Invoice> invoices, Map<Long, String> roomMap) {

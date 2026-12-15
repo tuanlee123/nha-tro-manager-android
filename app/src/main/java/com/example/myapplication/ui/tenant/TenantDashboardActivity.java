@@ -46,6 +46,7 @@ public class TenantDashboardActivity extends AppCompatActivity {
     private TextView tvRoomNumberTitle;
     private TextView tvRoomStatusBadge;
     private TextView tvRoomBasePrice;
+    private TextView tvTenantJoinDate;
     private TextView tvElecUnitPrice;
     private TextView tvWaterUnitPrice;
     private TextView tvServiceFee;
@@ -86,6 +87,7 @@ public class TenantDashboardActivity extends AppCompatActivity {
     private Room currentRoom;
     private Invoice currentInvoice;
     private User currentOwner;
+    private com.example.myapplication.data.entity.Contract currentContract;
     private int tempBikeCount = 0;
 
     @Override
@@ -111,6 +113,7 @@ public class TenantDashboardActivity extends AppCompatActivity {
         tvRoomNumberTitle = findViewById(R.id.tvRoomNumberTitle);
         tvRoomStatusBadge = findViewById(R.id.tvRoomStatusBadge);
         tvRoomBasePrice = findViewById(R.id.tvRoomBasePrice);
+        tvTenantJoinDate = findViewById(R.id.tvTenantJoinDate);
         tvElecUnitPrice = findViewById(R.id.tvElecUnitPrice);
         tvWaterUnitPrice = findViewById(R.id.tvWaterUnitPrice);
         tvServiceFee = findViewById(R.id.tvServiceFee);
@@ -188,6 +191,7 @@ public class TenantDashboardActivity extends AppCompatActivity {
 
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
             currentRoom = db.roomDao().getRoomById(roomId);
+            currentContract = db.contractDao().getActiveContractByRoom(roomId);
             currentInvoice = db.invoiceDao().getLatestInvoiceByRoom(roomId);
             currentOwner = db.userDao().getFirstOwner();
 
@@ -204,6 +208,13 @@ public class TenantDashboardActivity extends AppCompatActivity {
 
         tvRoomNumberTitle.setText("Phòng " + currentRoom.getRoomNumber());
         tvRoomBasePrice.setText(formatMoney(currentRoom.getBasePrice()) + " /tháng");
+
+        if (currentContract != null && currentContract.getStartDate() > 0) {
+            tvTenantJoinDate.setText(new java.text.SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(new java.util.Date(currentContract.getStartDate())));
+        } else {
+            tvTenantJoinDate.setText("Chưa xác định");
+        }
+
         tvElecUnitPrice.setText(formatMoney(currentRoom.getElecUnitPrice()) + " /kWh");
         tvWaterUnitPrice.setText(formatMoney(currentRoom.getWaterUnitPrice()) + " /khối");
         tvServiceFee.setText(formatMoney(currentRoom.getWifiFee() + currentRoom.getGarbageFee()) + " /tháng");
@@ -236,12 +247,12 @@ public class TenantDashboardActivity extends AppCompatActivity {
                 currentInvoice.getMonth(), currentInvoice.getYear()));
 
         if (currentInvoice.isPaid()) {
-            tvInvoiceStatusBadge.setText(R.string.status_paid);
+            tvInvoiceStatusBadge.setText("ĐÃ THANH TOÁN");
             tvInvoiceStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.black));
             tvInvoiceStatusBadge.setBackgroundResource(R.drawable.bg_badge_paid);
         } else {
-            tvInvoiceStatusBadge.setText(R.string.status_unpaid);
-            tvInvoiceStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.black));
+            tvInvoiceStatusBadge.setText("CHƯA THANH TOÁN");
+            tvInvoiceStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.red_danger));
             tvInvoiceStatusBadge.setBackgroundResource(R.drawable.bg_badge_unpaid);
         }
 

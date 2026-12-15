@@ -32,11 +32,21 @@ public class InvoiceHistoryAdapter extends RecyclerView.Adapter<InvoiceHistoryAd
     private final List<Invoice> invoices = new ArrayList<>();
     private final Map<Long, String> roomNumberMap = new HashMap<>();
     private final OnInvoiceClickListener listener;
+    private boolean isTenantView = false;
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
     public InvoiceHistoryAdapter(OnInvoiceClickListener listener) {
         this.listener = listener;
+    }
+
+    public InvoiceHistoryAdapter(OnInvoiceClickListener listener, boolean isTenantView) {
+        this.listener = listener;
+        this.isTenantView = isTenantView;
+    }
+
+    public void setTenantView(boolean isTenantView) {
+        this.isTenantView = isTenantView;
     }
 
     public void setData(List<Invoice> newInvoices, Map<Long, String> newRoomMap) {
@@ -84,7 +94,7 @@ public class InvoiceHistoryAdapter extends RecyclerView.Adapter<InvoiceHistoryAd
         holder.tvHistoryTotalAmount.setText(df.format(invoice.getTotalAmount()) + " đ");
 
         if (invoice.isPaid()) {
-            holder.tvHistoryStatusBadge.setText("ĐÃ THU");
+            holder.tvHistoryStatusBadge.setText(isTenantView ? "ĐÃ THANH TOÁN" : "ĐÃ THU");
             holder.tvHistoryStatusBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_paid));
             holder.tvHistoryStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
             holder.tvHistoryTotalAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
@@ -92,12 +102,12 @@ public class InvoiceHistoryAdapter extends RecyclerView.Adapter<InvoiceHistoryAd
             if (invoice.getPaidAt() > 0) {
                 holder.tvHistoryDate.setText("Đã thu: " + sdf.format(new Date(invoice.getPaidAt())));
             } else {
-                holder.tvHistoryDate.setText("Đã thu tiền");
+                holder.tvHistoryDate.setText("Đã thanh toán");
             }
         } else {
-            holder.tvHistoryStatusBadge.setText("CHƯA THU");
+            holder.tvHistoryStatusBadge.setText(isTenantView ? "CHƯA THANH TOÁN" : "CHƯA THU");
             holder.tvHistoryStatusBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_unpaid));
-            holder.tvHistoryStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
+            holder.tvHistoryStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), isTenantView ? R.color.red_danger : R.color.black));
             holder.tvHistoryTotalAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
 
             if (invoice.getCreatedAt() > 0) {

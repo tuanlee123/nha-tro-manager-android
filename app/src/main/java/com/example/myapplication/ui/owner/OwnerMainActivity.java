@@ -30,6 +30,7 @@ import androidx.work.WorkManager;
 import com.example.myapplication.R;
 import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
+import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
@@ -42,6 +43,7 @@ import com.example.myapplication.utils.RevenueFilterHelper;
 import com.example.myapplication.utils.SessionManager;
 import com.example.myapplication.worker.ContractReminderWorker;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
@@ -105,7 +107,15 @@ public class OwnerMainActivity extends AppCompatActivity
     private TextView tvEmptyRevHistory;
     private RecyclerView rvRevInvoices;
 
-    // Tab 3: Account & VietQR Config
+    // Tab 3: Notifications
+    private NestedScrollView layoutTabNotifications;
+    private MaterialButton btnMarkAllRead;
+    private TextView tvEmptyNotifications;
+    private RecyclerView rvNotifications;
+    private NotificationAdapter notificationAdapter;
+    private final List<AppNotification> allNotifications = new ArrayList<>();
+
+    // Tab 4: Account & VietQR Config
     private TextInputEditText etAccountBoardingHouse;
     private TextInputEditText etAccountFullName;
     private TextInputEditText etAccountPhone;
@@ -212,6 +222,7 @@ public class OwnerMainActivity extends AppCompatActivity
         bottomNavOwner = findViewById(R.id.bottomNavOwner);
         layoutTabRooms = findViewById(R.id.layoutTabRooms);
         layoutTabRevenue = findViewById(R.id.layoutTabRevenue);
+        layoutTabNotifications = findViewById(R.id.layoutTabNotifications);
         layoutTabAccount = findViewById(R.id.layoutTabAccount);
 
         // Tab 1: Rooms
@@ -251,7 +262,12 @@ public class OwnerMainActivity extends AppCompatActivity
         tvEmptyRevHistory = findViewById(R.id.tvEmptyRevHistory);
         rvRevInvoices = findViewById(R.id.rvRevInvoices);
 
-        // Tab 3: Account
+        // Tab 3: Notifications
+        btnMarkAllRead = findViewById(R.id.btnMarkAllRead);
+        tvEmptyNotifications = findViewById(R.id.tvEmptyNotifications);
+        rvNotifications = findViewById(R.id.rvNotifications);
+
+        // Tab 4: Account
         etAccountBoardingHouse = findViewById(R.id.etAccountBoardingHouse);
         etAccountFullName = findViewById(R.id.etAccountFullName);
         etAccountPhone = findViewById(R.id.etAccountPhone);
@@ -280,6 +296,10 @@ public class OwnerMainActivity extends AppCompatActivity
         invoiceHistoryAdapter = new InvoiceHistoryAdapter(this);
         rvRevInvoices.setLayoutManager(new LinearLayoutManager(this));
         rvRevInvoices.setAdapter(invoiceHistoryAdapter);
+
+        notificationAdapter = new NotificationAdapter(this::onNotificationClicked);
+        rvNotifications.setLayoutManager(new LinearLayoutManager(this));
+        rvNotifications.setAdapter(notificationAdapter);
     }
 
     private void setupSpinners() {
@@ -481,6 +501,11 @@ public class OwnerMainActivity extends AppCompatActivity
         });
 
         // Tab 3 listeners
+        if (btnMarkAllRead != null) {
+            btnMarkAllRead.setOnClickListener(v -> markAllNotificationsAsRead());
+        }
+
+        // Tab 4 listeners
         if (btnSaveAccountInfo != null) {
             btnSaveAccountInfo.setOnClickListener(v -> saveAccountInfoFromTab());
         }
@@ -498,7 +523,8 @@ public class OwnerMainActivity extends AppCompatActivity
     }
 
     private void selectTab(int itemId) {
-        int validTab = (itemId == R.id.nav_revenue || itemId == R.id.nav_account) ? itemId : R.id.nav_rooms;
+        int validTab = (itemId == R.id.nav_revenue || itemId == R.id.nav_notifications || itemId == R.id.nav_account)
+                ? itemId : R.id.nav_rooms;
         if (bottomNavOwner.getSelectedItemId() != validTab) {
             bottomNavOwner.setSelectedItemId(validTab);
         }
@@ -508,7 +534,89 @@ public class OwnerMainActivity extends AppCompatActivity
     private void showTab(int itemId) {
         layoutTabRooms.setVisibility(itemId == R.id.nav_rooms ? View.VISIBLE : View.GONE);
         layoutTabRevenue.setVisibility(itemId == R.id.nav_revenue ? View.VISIBLE : View.GONE);
+        layoutTabNotifications.setVisibility(itemId == R.id.nav_notifications ? View.VISIBLE : View.GONE);
         layoutTabAccount.setVisibility(itemId == R.id.nav_account ? View.VISIBLE : View.GONE);
+        if (itemId == R.id.nav_notifications) {
+            loadNotificationsData();
+        }
+    }
+
+    private void loadNotificationsData() {
+        long ownerId = sessionManager.getUserId();
+        if (ownerId <= 0) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            List<AppNotification> notifs = db.notificationDao().getNotificationsByUser(ownerId);
+            int unreadCount = db.notificationDao().getUnreadCountByUser(ownerId);
+
+            runOnUiThread(() -> {
+                allNotifications.clear();
+                if (notifs != null) {
+                    allNotifications.addAll(notifs);
+                }
+                notificationAdapter.setData(allNotifications);
+                OwnerBottomNavHelper.updateNotificationBadge(OwnerMainActivity.this, unreadCount);
+
+                if (allNotifications.isEmpty()) {
+                    tvEmptyNotifications.setVisibility(View.VISIBLE);
+                    rvNotifications.setVisibility(View.GONE);
+                } else {
+                    tvEmptyNotifications.setVisibility(View.GONE);
+                    rvNotifications.setVisibility(View.VISIBLE);
+                }
+            });
+        });
+    }
+
+    private void onNotificationClicked(AppNotification notification) {
+        if (notification == null) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            notification.setRead(true);
+            db.notificationDao().update(notification);
+
+            // Sync with Firestore
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("notifications")
+                    .document(String.valueOf(notification.getId()))
+                    .update("isRead", true);
+
+            runOnUiThread(() -> {
+                loadNotificationsData();
+                if (notification.getRoomId() > 0) {
+                    Intent intent = new Intent(OwnerMainActivity.this, RoomDetailContractActivity.class);
+                    intent.putExtra(RoomDetailContractActivity.EXTRA_ROOM_ID, notification.getRoomId());
+                    startActivity(intent);
+                }
+            });
+        });
+    }
+
+    private void markAllNotificationsAsRead() {
+        long ownerId = sessionManager.getUserId();
+        if (ownerId <= 0) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            db.notificationDao().markAllAsRead(ownerId);
+
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("notifications")
+                    .whereEqualTo("targetUserId", ownerId)
+                    .whereEqualTo("isRead", false)
+                    .get()
+                    .addOnSuccessListener(snap -> {
+                        if (snap != null && !snap.isEmpty()) {
+                            for (com.google.firebase.firestore.DocumentSnapshot doc : snap.getDocuments()) {
+                                doc.getReference().update("isRead", true);
+                            }
+                        }
+                    });
+
+            runOnUiThread(() -> {
+                loadNotificationsData();
+                Toast.makeText(OwnerMainActivity.this, "Đã đánh dấu tất cả thông báo là đã đọc", Toast.LENGTH_SHORT).show();
+            });
+        });
     }
 
     private void loadOwnerAndRoomData() {
@@ -671,6 +779,9 @@ public class OwnerMainActivity extends AppCompatActivity
                 updateYearSpinner(allInvoices);
                 updateRoomSpinner(mergedRoomOptions);
                 applyRevenueFilter();
+
+                // Notifications tab & badge update
+                loadNotificationsData();
             });
         });
     }

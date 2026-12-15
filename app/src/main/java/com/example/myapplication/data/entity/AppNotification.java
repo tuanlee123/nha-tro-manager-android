@@ -1,6 +1,11 @@
 package com.example.myapplication.data.entity;
 
+import androidx.room.Entity;
+import androidx.room.PrimaryKey;
+
+@Entity(tableName = "notifications")
 public class AppNotification {
+    @PrimaryKey
     private long id;
     private long targetUserId;
     private long roomId;
@@ -88,10 +93,12 @@ public class AppNotification {
         isRead = read;
     }
 
+    @androidx.room.Ignore
     public boolean getIsRead() {
         return isRead;
     }
 
+    @androidx.room.Ignore
     public void setIsRead(boolean isRead) {
         this.isRead = isRead;
     }
