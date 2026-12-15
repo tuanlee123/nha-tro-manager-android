@@ -68,27 +68,34 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnLeaveRoom"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            style="@style/Widget.MaterialComponents.Button"
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="@string/btn_leave_room"
                             android:textSize="11sp"
-                            android:textColor="@color/status_unpaid"
-                            app:strokeColor="@color/status_unpaid"
+                            android:textColor="@color/white"
+                            app:backgroundTint="@color/red_danger"
+                            app:cornerRadius="8dp"
                             android:paddingStart="8dp"
                             android:paddingEnd="8dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnLogout"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            style="@style/Widget.MaterialComponents.Button"
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
-                            android:layout_marginStart="4dp"
+                            android:layout_marginStart="6dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="@string/btn_logout"
                             android:textSize="11sp"
-                            android:textColor="@color/text_secondary"
-                            android:paddingStart="6dp"
-                            android:paddingEnd="6dp" />
+                            android:textColor="@color/white"
+                            app:backgroundTint="@color/red_danger"
+                            app:cornerRadius="8dp"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp" />
                     </LinearLayout>
 
                 </RelativeLayout>
@@ -122,7 +129,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Phòng 101"
-                        android:textColor="@color/primary"
+                        android:textColor="@color/black"
                         android:textSize="20sp"
                         android:textStyle="bold" />
 
@@ -138,7 +145,7 @@
                         android:paddingEnd="10dp"
                         android:paddingBottom="3dp"
                         android:text="ĐANG THUÊ"
-                        android:textColor="@color/status_paid"
+                        android:textColor="@color/black"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </RelativeLayout>
@@ -301,8 +308,12 @@
                         android:insetBottom="0dp"
                         android:padding="0dp"
                         android:text="−"
+                        android:textColor="@color/blue_primary"
                         android:textSize="18sp"
-                        app:cornerRadius="8dp" />
+                        app:backgroundTint="@color/white"
+                        app:cornerRadius="8dp"
+                        app:strokeColor="@color/blue_primary"
+                        app:strokeWidth="1dp" />
 
                     <TextView
                         android:id="@+id/tvCurrentBikeCount"
@@ -310,7 +321,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:text="2"
-                        android:textColor="@color/text_primary"
+                        android:textColor="@color/black"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -325,8 +336,12 @@
                         android:insetBottom="0dp"
                         android:padding="0dp"
                         android:text="+"
+                        android:textColor="@color/blue_primary"
                         android:textSize="18sp"
-                        app:cornerRadius="8dp" />
+                        app:backgroundTint="@color/white"
+                        app:cornerRadius="8dp"
+                        app:strokeColor="@color/blue_primary"
+                        app:strokeWidth="1dp" />
 
                 </LinearLayout>
 
@@ -336,8 +351,9 @@
                     android:layout_height="44dp"
                     android:layout_marginTop="12dp"
                     android:text="@string/btn_save_bike_count"
+                    android:textColor="@color/white"
                     android:textSize="13sp"
-                    app:backgroundTint="@color/primary"
+                    app:backgroundTint="@color/blue_primary"
                     app:cornerRadius="10dp" />
 
             </LinearLayout>
@@ -385,7 +401,7 @@
                         android:paddingEnd="10dp"
                         android:paddingBottom="3dp"
                         android:text="@string/status_unpaid"
-                        android:textColor="@color/status_unpaid"
+                        android:textColor="@color/black"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </RelativeLayout>
@@ -580,7 +596,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="3.080.000 đ"
-                            android:textColor="@color/status_unpaid"
+                            android:textColor="@color/black"
                             android:textSize="22sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -692,10 +708,12 @@
                         android:layout_height="50dp"
                         android:layout_marginTop="14dp"
                         android:text="@string/btn_save_qr_image"
+                        android:textColor="@color/white"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         app:icon="@android:drawable/ic_menu_save"
-                        app:backgroundTint="@color/secondary"
+                        app:iconTint="@color/white"
+                        app:backgroundTint="@color/blue_primary"
                         app:cornerRadius="12dp" />
 
                 </LinearLayout>
@@ -714,7 +732,7 @@
                         android:layout_width="60dp"
                         android:layout_height="60dp"
                         android:src="@android:drawable/checkbox_on_background"
-                        app:tint="@color/status_paid"
+                        app:tint="@color/blue_primary"
                         android:contentDescription="Đã thanh toán" />
 
                     <TextView
@@ -722,7 +740,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="@string/invoice_paid_desc"
-                        android:textColor="@color/status_paid"
+                        android:textColor="@color/black"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:gravity="center" />

@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@color/white"
     android:orientation="vertical"
     android:padding="20dp">
 
@@ -10,7 +11,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="⚙ CẤU HÌNH TÀI KHOẢN VIETQR"
-        android:textColor="@color/primary_dark"
+        android:textColor="@color/black"
         android:textSize="17sp"
         android:textStyle="bold" />
 
@@ -19,7 +20,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="Cấu hình tài khoản ngân hàng để tự động tạo mã VietQR chuyển khoản chính xác cho khách thuê."
-        android:textColor="@color/text_secondary"
+        android:textColor="@color/gray_text"
         android:textSize="12sp" />
 
     <!-- Tên khu trọ -->
@@ -29,13 +30,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:hint="Tên khu trọ (*)">
+        android:hint="Tên khu trọ (*)"
+        app:boxBackgroundColor="@color/white"
+        app:boxStrokeColor="@color/box_stroke_selector">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etDialogBoardingHouseName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textCapWords" />
+            android:inputType="textCapWords"
+            android:textColor="@color/black" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <!-- Chọn Ngân hàng -->
@@ -44,7 +48,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:text="Chọn Ngân hàng nhận tiền (*):"
-        android:textColor="@color/text_primary"
+        android:textColor="@color/black"
         android:textSize="13sp"
         android:textStyle="bold" />
 
@@ -53,7 +57,7 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="6dp"
-        android:background="@drawable/bg_badge_vacant"
+        android:background="@drawable/bg_input_border"
         android:padding="8dp" />
 
     <!-- Số tài khoản -->
@@ -63,13 +67,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:hint="Số tài khoản ngân hàng (*)">
+        android:hint="Số tài khoản ngân hàng (*)"
+        app:boxBackgroundColor="@color/white"
+        app:boxStrokeColor="@color/box_stroke_selector">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etDialogBankAccountNo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="number" />
+            android:inputType="number"
+            android:textColor="@color/black" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <!-- Tên chủ tài khoản -->
@@ -79,13 +86,16 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:hint="Tên chủ tài khoản (VIẾT HOA KHÔNG DẤU) (*)">
+        android:hint="Tên chủ tài khoản (VIẾT HOA KHÔNG DẤU) (*)"
+        app:boxBackgroundColor="@color/white"
+        app:boxStrokeColor="@color/box_stroke_selector">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etDialogBankAccountName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textCapCharacters" />
+            android:inputType="textCapCharacters"
+            android:textColor="@color/black" />
     </com.google.android.material.textfield.TextInputLayout>
 
 </LinearLayout>

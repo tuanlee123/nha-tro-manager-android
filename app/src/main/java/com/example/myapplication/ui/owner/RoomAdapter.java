@@ -86,11 +86,11 @@ public class RoomAdapter extends RecyclerView.Adapter<RoomAdapter.RoomViewHolder
         if (isOccupied) {
             holder.tvItemRoomStatus.setText("ĐANG THUÊ");
             holder.tvItemRoomStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_paid));
-            holder.tvItemRoomStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_paid));
+            holder.tvItemRoomStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
         } else {
             holder.tvItemRoomStatus.setText("TRỐNG");
             holder.tvItemRoomStatus.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_vacant));
-            holder.tvItemRoomStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.primary));
+            holder.tvItemRoomStatus.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
         }
 
         // Debt badge

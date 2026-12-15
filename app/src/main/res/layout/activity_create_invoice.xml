@@ -52,7 +52,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Phòng 101 - Khách: Đang tải..."
-                    android:textColor="@color/primary"
+                    android:textColor="@color/black"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -78,7 +78,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="ĐƠN GIÁ ÁP DỤNG THEO PHÒNG"
-                    android:textColor="@color/primary_dark"
+                    android:textColor="@color/black"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -232,7 +232,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="CHỈ SỐ TIÊU THỤ &amp; KỲ HÓA ĐƠN"
-                    android:textColor="@color/primary_dark"
+                    android:textColor="@color/black"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -249,14 +249,17 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:hint="Tháng">
+                        android:hint="Tháng"
+                        app:boxBackgroundColor="@color/white"
+                        app:boxStrokeColor="@color/box_stroke_selector">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etInvoiceMonth"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="number"
-                            android:text="11" />
+                            android:text="11"
+                            android:textColor="@color/black" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -265,14 +268,17 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:hint="Năm">
+                        android:hint="Năm"
+                        app:boxBackgroundColor="@color/white"
+                        app:boxStrokeColor="@color/box_stroke_selector">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etInvoiceYear"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="number"
-                            android:text="2026" />
+                            android:text="2026"
+                            android:textColor="@color/black" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
@@ -281,7 +287,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="⚡ Chỉ số điện (kWh):"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/black"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -297,14 +303,17 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:hint="Số cũ">
+                        android:hint="Số cũ"
+                        app:boxBackgroundColor="@color/white"
+                        app:boxStrokeColor="@color/box_stroke_selector">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etOldElec"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="number"
-                            android:text="0" />
+                            android:text="0"
+                            android:textColor="@color/black" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -314,13 +323,16 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:hint="Số mới (*)">
+                        android:hint="Số mới (*)"
+                        app:boxBackgroundColor="@color/white"
+                        app:boxStrokeColor="@color/box_stroke_selector">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etNewElec"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="number" />
+                            android:inputType="number"
+                            android:textColor="@color/black" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
@@ -329,7 +341,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="💧 Chỉ số nước (khối):"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/black"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -345,14 +357,17 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:hint="Số cũ">
+                        android:hint="Số cũ"
+                        app:boxBackgroundColor="@color/white"
+                        app:boxStrokeColor="@color/box_stroke_selector">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etOldWater"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="number"
-                            android:text="0" />
+                            android:text="0"
+                            android:textColor="@color/black" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -362,13 +377,16 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:hint="Số mới (*)">
+                        android:hint="Số mới (*)"
+                        app:boxBackgroundColor="@color/white"
+                        app:boxStrokeColor="@color/box_stroke_selector">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etNewWater"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="number" />
+                            android:inputType="number"
+                            android:textColor="@color/black" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
@@ -396,7 +414,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="BẢNG TÍNH TIỀN HÓA ĐƠN DỰ KIẾN"
-                    android:textColor="@color/primary_dark"
+                    android:textColor="@color/black"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -553,7 +571,7 @@
                         android:layout_height="wrap_content"
                         android:layout_alignParentEnd="true"
                         android:text="2,830,000 đ"
-                        android:textColor="@color/primary_dark"
+                        android:textColor="@color/black"
                         android:textSize="18sp"
                         android:textStyle="bold" />
                 </RelativeLayout>
@@ -568,11 +586,11 @@
             android:layout_height="52dp"
             android:layout_marginTop="20dp"
             android:layout_marginBottom="24dp"
-            android:backgroundTint="@color/primary"
             android:text="XUẤT HÓA ĐƠN &amp; TẠO MÃ VIETQR"
             android:textColor="@color/white"
             android:textSize="15sp"
             android:textStyle="bold"
+            app:backgroundTint="@color/blue_primary"
             app:cornerRadius="12dp"
             app:icon="@android:drawable/ic_menu_save"
             app:iconTint="@color/white" />

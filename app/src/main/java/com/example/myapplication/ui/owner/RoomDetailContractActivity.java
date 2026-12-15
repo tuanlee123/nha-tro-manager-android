@@ -227,13 +227,13 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         if (isOccupied) {
             tvDetailRoomStatus.setText("ĐANG THUÊ");
             tvDetailRoomStatus.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_paid));
-            tvDetailRoomStatus.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
+            tvDetailRoomStatus.setTextColor(ContextCompat.getColor(this, R.color.black));
             layoutVacantState.setVisibility(View.GONE);
             layoutOccupiedState.setVisibility(View.VISIBLE);
         } else {
             tvDetailRoomStatus.setText("TRỐNG");
             tvDetailRoomStatus.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_vacant));
-            tvDetailRoomStatus.setTextColor(ContextCompat.getColor(this, R.color.primary));
+            tvDetailRoomStatus.setTextColor(ContextCompat.getColor(this, R.color.black));
             layoutVacantState.setVisibility(View.VISIBLE);
             layoutOccupiedState.setVisibility(View.GONE);
         }
@@ -290,16 +290,16 @@ public class RoomDetailContractActivity extends AppCompatActivity {
 
                 if (remainingDays < 0) {
                     tvDetailDaysRemaining.setText("⚠️ Đã quá hạn " + Math.abs(remainingDays) + " ngày!");
-                    tvDetailDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.status_unpaid_bg));
-                    tvDetailDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
+                    tvDetailDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
+                    tvDetailDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
                 } else if (remainingDays <= 15) {
                     tvDetailDaysRemaining.setText("⚠️ Sắp hết hạn! Còn " + remainingDays + " ngày");
-                    tvDetailDaysRemaining.setBackgroundColor(0xFFFEF3C7);
-                    tvDetailDaysRemaining.setTextColor(0xFFB45309);
+                    tvDetailDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
+                    tvDetailDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
                 } else {
                     tvDetailDaysRemaining.setText("⏳ Còn " + remainingDays + " ngày nữa hết hạn");
-                    tvDetailDaysRemaining.setBackgroundColor(0xFFE8F5E9);
-                    tvDetailDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
+                    tvDetailDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
+                    tvDetailDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
                 }
             }
         }
@@ -316,11 +316,11 @@ public class RoomDetailContractActivity extends AppCompatActivity {
             if (latestInvoice.isPaid()) {
                 tvDetailInvoiceStatus.setText("ĐÃ THU");
                 tvDetailInvoiceStatus.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_paid));
-                tvDetailInvoiceStatus.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
+                tvDetailInvoiceStatus.setTextColor(ContextCompat.getColor(this, R.color.black));
             } else {
                 tvDetailInvoiceStatus.setText("CHƯA THU");
                 tvDetailInvoiceStatus.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_unpaid));
-                tvDetailInvoiceStatus.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
+                tvDetailInvoiceStatus.setTextColor(ContextCompat.getColor(this, R.color.black));
             }
         } else {
             layoutInvoiceSummary.setVisibility(View.GONE);
@@ -400,7 +400,7 @@ public class RoomDetailContractActivity extends AppCompatActivity {
         final TextView tvDateRange = new TextView(this);
         tvDateRange.setPadding(0, 20, 0, 10);
         tvDateRange.setText("Thời hạn: " + sdf.format(calStart.getTime()) + " - " + sdf.format(calEnd.getTime()) + " (Bấm để đổi)");
-        tvDateRange.setTextColor(ContextCompat.getColor(this, R.color.primary));
+        tvDateRange.setTextColor(ContextCompat.getColor(this, R.color.black));
         layout.addView(tvDateRange);
 
         tvDateRange.setOnClickListener(v -> {

@@ -1,28 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Strict 5-Color Minimalist Palette: Black, White, Gray, Blue, Red -->
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
 
-    <!-- App Brand Colors -->
-    <color name="primary">#1E88E5</color>
-    <color name="primary_dark">#1565C0</color>
-    <color name="primary_light">#E3F2FD</color>
-    <color name="secondary">#00897B</color>
+    <!-- Gray Tones -->
+    <color name="gray_bg">#F3F4F6</color>
+    <color name="gray_border">#D1D5DB</color>
+    <color name="gray_divider">#E5E7EB</color>
+    <color name="gray_text">#6B7280</color>
+
+    <!-- Blue (Primary / Secondary Actions) -->
+    <color name="blue_primary">#1976D2</color>
+
+    <!-- Red (Danger / Delete / Cancel / Logout) -->
+    <color name="red_danger">#D32F2F</color>
+    <color name="danger">#D32F2F</color>
+
+    <!-- Semantic Aliases (Mapped strictly to the 5-color palette) -->
+    <color name="primary">#1976D2</color>
+    <color name="primary_dark">#1976D2</color>
+    <color name="primary_light">#F3F4F6</color>
+    <color name="secondary">#1976D2</color>
 
     <!-- Backgrounds & Surfaces -->
-    <color name="app_bg">#F5F7FA</color>
+    <color name="app_bg">#F3F4F6</color>
     <color name="card_bg">#FFFFFF</color>
-    <color name="card_stroke">#E2E8F0</color>
-    <color name="divider">#ECEFF1</color>
+    <color name="card_stroke">#D1D5DB</color>
+    <color name="divider">#E5E7EB</color>
 
     <!-- Text Colors -->
-    <color name="text_primary">#1A202C</color>
-    <color name="text_secondary">#718096</color>
-    <color name="text_hint">#A0AEC0</color>
+    <color name="text_primary">#000000</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="text_hint">#6B7280</color>
 
-    <!-- Status Colors -->
-    <color name="status_paid">#2E7D32</color>
-    <color name="status_paid_bg">#E8F5E9</color>
-    <color name="status_unpaid">#D32F2F</color>
-    <color name="status_unpaid_bg">#FFEBEE</color>
+    <!-- Status Colors (Text must be Black, Backgrounds Gray) -->
+    <color name="status_paid">#000000</color>
+    <color name="status_paid_bg">#F3F4F6</color>
+    <color name="status_unpaid">#000000</color>
+    <color name="status_unpaid_bg">#F3F4F6</color>
 </resources>

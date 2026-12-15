@@ -62,7 +62,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/label_phone"
-                    app:boxStrokeColor="@color/primary"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector"
                     app:startIconDrawable="@android:drawable/stat_sys_phone_call"
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
@@ -71,7 +72,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="phone"
-                        android:maxLines="1" />
+                        android:maxLines="1"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -80,7 +82,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:hint="@string/label_password"
-                    app:boxStrokeColor="@color/primary"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector"
                     app:passwordToggleEnabled="true"
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
@@ -89,7 +92,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textPassword"
-                        android:maxLines="1" />
+                        android:maxLines="1"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -98,10 +102,11 @@
                     android:layout_height="54dp"
                     android:layout_marginTop="24dp"
                     android:text="@string/btn_login"
+                    android:textColor="@color/white"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     app:cornerRadius="12dp"
-                    app:backgroundTint="@color/primary" />
+                    app:backgroundTint="@color/blue_primary" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -114,7 +119,7 @@
             android:layout_marginTop="20dp"
             android:layout_marginBottom="24dp"
             android:text="@string/prompt_no_account"
-            android:textColor="@color/primary"
+            android:textColor="@color/black"
             android:textSize="15sp"
             android:textStyle="bold"
             android:padding="8dp" />

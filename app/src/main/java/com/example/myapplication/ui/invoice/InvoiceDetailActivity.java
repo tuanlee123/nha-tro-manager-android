@@ -218,10 +218,10 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         // Status badge
         if (invoice.isPaid()) {
             tvInvoiceDetailStatusBadge.setText("ĐÃ THANH TOÁN");
-            tvInvoiceDetailStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
+            tvInvoiceDetailStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.black));
             tvInvoiceDetailStatusBadge.setBackgroundResource(R.drawable.bg_badge_paid);
 
-            tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
+            tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.black));
             btnMarkAsPaid.setVisibility(View.GONE);
             btnRemindTenantPay.setVisibility(View.GONE);
             btnNotifyPaid.setVisibility(View.GONE);
@@ -237,10 +237,10 @@ public class InvoiceDetailActivity extends AppCompatActivity {
             }
         } else {
             tvInvoiceDetailStatusBadge.setText("CHƯA THANH TOÁN");
-            tvInvoiceDetailStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
+            tvInvoiceDetailStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.black));
             tvInvoiceDetailStatusBadge.setBackgroundResource(R.drawable.bg_badge_unpaid);
 
-            tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
+            tvDetailGrandTotal.setTextColor(ContextCompat.getColor(this, R.color.black));
             boolean isOwner = "OWNER".equalsIgnoreCase(sessionManager.getRole());
             boolean isTenant = "TENANT".equalsIgnoreCase(sessionManager.getRole());
             btnMarkAsPaid.setVisibility(isOwner ? View.VISIBLE : View.GONE);

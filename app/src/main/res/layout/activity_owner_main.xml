@@ -59,21 +59,26 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="Khu trọ: Nhà trọ Hạnh Phúc"
-                                android:textColor="@color/primary"
+                                android:textColor="@color/black"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnLogoutOwner"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
+                            style="@style/Widget.MaterialComponents.Button"
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
                             android:layout_alignParentEnd="true"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:text="@string/btn_logout"
-                            android:textColor="@color/status_unpaid"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            app:backgroundTint="@color/red_danger"
+                            app:cornerRadius="8dp"
                             app:icon="@android:drawable/ic_lock_power_off"
-                            app:iconTint="@color/status_unpaid" />
+                            app:iconTint="@color/white" />
                     </RelativeLayout>
 
                     <!-- Action Buttons: Revenue Stats & Config VietQR -->
@@ -82,11 +87,11 @@
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
                         android:layout_marginTop="12dp"
-                        android:backgroundTint="@color/primary"
                         android:text="📊 THỐNG KÊ DOANH THU"
                         android:textColor="@color/white"
                         android:textSize="13sp"
                         android:textStyle="bold"
+                        app:backgroundTint="@color/blue_primary"
                         app:cornerRadius="10dp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -96,12 +101,13 @@
                         android:layout_height="44dp"
                         android:layout_marginTop="8dp"
                         android:text="⚙ CẤU HÌNH TÀI KHOẢN VIETQR"
-                        android:textColor="@color/primary"
+                        android:textColor="@color/blue_primary"
                         android:textSize="13sp"
                         android:textStyle="bold"
+                        app:backgroundTint="@color/white"
                         app:cornerRadius="10dp"
-                        app:strokeColor="@color/primary"
-                        app:strokeWidth="1.5dp" />
+                        app:strokeColor="@color/blue_primary"
+                        app:strokeWidth="1dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -136,7 +142,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="0"
-                            android:textColor="@color/primary_dark"
+                            android:textColor="@color/black"
                             android:textSize="20sp"
                             android:textStyle="bold" />
 
@@ -145,7 +151,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Tổng phòng"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="@color/gray_text"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -167,7 +173,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="0"
-                            android:textColor="@color/primary"
+                            android:textColor="@color/black"
                             android:textSize="20sp"
                             android:textStyle="bold" />
 
@@ -176,7 +182,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Đang trống"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="@color/gray_text"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -198,7 +204,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="0"
-                            android:textColor="@color/status_paid"
+                            android:textColor="@color/black"
                             android:textSize="20sp"
                             android:textStyle="bold" />
 
@@ -207,7 +213,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Đang thuê"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="@color/gray_text"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -229,7 +235,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="0"
-                            android:textColor="@color/status_unpaid"
+                            android:textColor="@color/black"
                             android:textSize="20sp"
                             android:textStyle="bold" />
 
@@ -238,7 +244,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="Còn nợ"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="@color/gray_text"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -265,28 +271,44 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:text="Tất cả (0)" />
+                        android:text="Tất cả (0)"
+                        android:textColor="@color/chip_text_selector"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:chipStrokeColor="@color/gray_border"
+                        app:chipStrokeWidth="1dp" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipVacant"
                         style="@style/Widget.MaterialComponents.Chip.Choice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Phòng trống (0)" />
+                        android:text="Phòng trống (0)"
+                        android:textColor="@color/chip_text_selector"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:chipStrokeColor="@color/gray_border"
+                        app:chipStrokeWidth="1dp" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipOccupied"
                         style="@style/Widget.MaterialComponents.Chip.Choice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Đang thuê (0)" />
+                        android:text="Đang thuê (0)"
+                        android:textColor="@color/chip_text_selector"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:chipStrokeColor="@color/gray_border"
+                        app:chipStrokeWidth="1dp" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipDebt"
                         style="@style/Widget.MaterialComponents.Chip.Choice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Còn nợ tiền (0)" />
+                        android:text="Còn nợ tiền (0)"
+                        android:textColor="@color/chip_text_selector"
+                        app:chipBackgroundColor="@color/chip_bg_selector"
+                        app:chipStrokeColor="@color/gray_border"
+                        app:chipStrokeWidth="1dp" />
 
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
@@ -333,9 +355,9 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
-        android:backgroundTint="@color/primary"
         android:text="Thêm phòng"
         android:textColor="@color/white"
+        app:backgroundTint="@color/blue_primary"
         app:icon="@android:drawable/ic_input_add"
         app:iconTint="@color/white" />
 

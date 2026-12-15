@@ -33,14 +33,19 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogout"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="36dp"
                 android:layout_alignParentEnd="true"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:text="@string/btn_logout"
-                android:textColor="@color/status_unpaid"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                app:backgroundTint="@color/red_danger"
+                app:cornerRadius="8dp"
                 app:icon="@android:drawable/ic_lock_power_off"
-                app:iconTint="@color/status_unpaid" />
+                app:iconTint="@color/white" />
         </RelativeLayout>
 
         <!-- Illustration / Icon -->
@@ -49,7 +54,7 @@
             android:layout_height="100dp"
             android:layout_marginTop="24dp"
             android:src="@android:drawable/ic_menu_camera"
-            app:tint="@color/primary"
+            app:tint="@color/blue_primary"
             android:contentDescription="@string/title_join_room" />
 
         <TextView
@@ -111,11 +116,13 @@
                     android:layout_height="54dp"
                     android:layout_marginTop="16dp"
                     android:text="@string/btn_scan_qr"
+                    android:textColor="@color/white"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     app:icon="@android:drawable/ic_menu_camera"
+                    app:iconTint="@color/white"
                     app:cornerRadius="12dp"
-                    app:backgroundTint="@color/primary" />
+                    app:backgroundTint="@color/blue_primary" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -189,7 +196,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:hint="Mã token phòng trọ"
-                    app:boxStrokeColor="@color/secondary"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector"
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -198,7 +206,8 @@
                         android:layout_height="wrap_content"
                         android:hint="@string/hint_room_token"
                         android:inputType="textCapCharacters"
-                        android:maxLines="1" />
+                        android:maxLines="1"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -207,10 +216,11 @@
                     android:layout_height="54dp"
                     android:layout_marginTop="16dp"
                     android:text="@string/btn_confirm_join"
+                    android:textColor="@color/white"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     app:cornerRadius="12dp"
-                    app:backgroundTint="@color/secondary" />
+                    app:backgroundTint="@color/blue_primary" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

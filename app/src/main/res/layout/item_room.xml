@@ -61,7 +61,7 @@
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
                     android:text="CÒN NỢ"
-                    android:textColor="@color/status_unpaid"
+                    android:textColor="@color/black"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -75,7 +75,7 @@
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
                     android:text="TRỐNG"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/black"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -106,7 +106,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="2,500,000 đ/tháng"
-                android:textColor="@color/primary_dark"
+                android:textColor="@color/black"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -174,7 +174,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="—"
-                android:textColor="@color/secondary"
+                android:textColor="@color/black"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -194,14 +194,19 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnItemDeleteRoom"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
                 android:layout_marginEnd="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:text="Xóa"
-                android:textColor="@color/status_unpaid"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                app:backgroundTint="@color/red_danger"
+                app:cornerRadius="8dp"
                 app:icon="@android:drawable/ic_menu_delete"
-                app:iconTint="@color/status_unpaid" />
+                app:iconTint="@color/white" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnItemEditRoom"
@@ -209,9 +214,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
                 android:layout_marginEnd="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:text="Sửa"
-                android:textColor="@color/primary"
-                app:strokeColor="@color/primary"
+                android:textColor="@color/blue_primary"
+                android:textSize="12sp"
+                app:backgroundTint="@color/white"
+                app:cornerRadius="8dp"
+                app:strokeColor="@color/blue_primary"
                 app:strokeWidth="1dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -219,10 +229,13 @@
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
-                android:backgroundTint="@color/primary"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:text="Chi tiết &amp; HĐ"
                 android:textColor="@color/white"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                app:backgroundTint="@color/blue_primary"
+                app:cornerRadius="8dp" />
         </LinearLayout>
 
         <!-- Quick Action Row (Chỉ hiển thị khi phòng đang thuê) -->
@@ -240,7 +253,6 @@
                 android:layout_height="38dp"
                 android:layout_weight="1"
                 android:layout_marginEnd="4dp"
-                android:backgroundTint="@color/secondary"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="4dp"
@@ -248,6 +260,7 @@
                 android:textColor="@color/white"
                 android:textSize="11sp"
                 android:textStyle="bold"
+                app:backgroundTint="@color/blue_primary"
                 app:cornerRadius="8dp" />
 
             <com.google.android.material.button.MaterialButton
@@ -261,11 +274,12 @@
                 android:insetBottom="0dp"
                 android:paddingHorizontal="4dp"
                 android:text="🔔 NHẮC TIỀN"
-                android:textColor="@color/primary"
+                android:textColor="@color/blue_primary"
                 android:textSize="11sp"
                 android:textStyle="bold"
+                app:backgroundTint="@color/white"
                 app:cornerRadius="8dp"
-                app:strokeColor="@color/primary"
+                app:strokeColor="@color/blue_primary"
                 app:strokeWidth="1dp" />
         </LinearLayout>
 
@@ -275,7 +289,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="#FFFBEB"
+            android:background="@color/gray_bg"
             android:orientation="vertical"
             android:padding="10dp"
             android:visibility="gone">
@@ -285,7 +299,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="⏳ Chờ duyệt: Nguyễn Văn A - 0901234567"
-                android:textColor="#B45309"
+                android:textColor="@color/black"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -301,7 +315,6 @@
                     android:layout_height="38dp"
                     android:layout_marginEnd="4dp"
                     android:layout_weight="1.3"
-                    android:backgroundTint="@color/status_paid"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:maxLines="1"
@@ -310,11 +323,12 @@
                     android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold"
+                    app:backgroundTint="@color/blue_primary"
                     app:cornerRadius="8dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRejectJoin"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.MaterialComponents.Button"
                     android:layout_width="0dp"
                     android:layout_height="38dp"
                     android:layout_marginStart="4dp"
@@ -324,12 +338,11 @@
                     android:maxLines="1"
                     android:paddingHorizontal="4dp"
                     android:text="❌ TỪ CHỐI"
-                    android:textColor="@color/status_unpaid"
+                    android:textColor="@color/white"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    app:cornerRadius="8dp"
-                    app:strokeColor="@color/status_unpaid"
-                    app:strokeWidth="1dp" />
+                    app:backgroundTint="@color/red_danger"
+                    app:cornerRadius="8dp" />
             </LinearLayout>
         </LinearLayout>
 

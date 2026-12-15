@@ -237,11 +237,11 @@ public class TenantDashboardActivity extends AppCompatActivity {
 
         if (currentInvoice.isPaid()) {
             tvInvoiceStatusBadge.setText(R.string.status_paid);
-            tvInvoiceStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.status_paid));
+            tvInvoiceStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.black));
             tvInvoiceStatusBadge.setBackgroundResource(R.drawable.bg_badge_paid);
         } else {
             tvInvoiceStatusBadge.setText(R.string.status_unpaid);
-            tvInvoiceStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
+            tvInvoiceStatusBadge.setTextColor(ContextCompat.getColor(this, R.color.black));
             tvInvoiceStatusBadge.setBackgroundResource(R.drawable.bg_badge_unpaid);
         }
 

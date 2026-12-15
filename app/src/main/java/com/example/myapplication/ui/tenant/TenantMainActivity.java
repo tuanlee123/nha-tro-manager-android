@@ -383,23 +383,23 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
 
             if (remainingDays < 0) {
                 tvTenantDaysRemaining.setText("⚠️ Đã quá hạn hợp đồng " + Math.abs(remainingDays) + " ngày!");
-                tvTenantDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.status_unpaid_bg));
-                tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.status_unpaid));
+                tvTenantDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
+                tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
             } else if (remainingDays <= 15) {
                 tvTenantDaysRemaining.setText("⚠️ Sắp hết hạn! Còn " + remainingDays + " ngày");
-                tvTenantDaysRemaining.setBackgroundColor(0xFFFEF3C7);
-                tvTenantDaysRemaining.setTextColor(0xFFB45309);
+                tvTenantDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
+                tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
             } else {
                 tvTenantDaysRemaining.setText("⏳ Hạn hợp đồng: Còn " + remainingDays + " ngày");
-                tvTenantDaysRemaining.setBackgroundColor(0xFFEFF6FF);
-                tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.primary));
+                tvTenantDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
+                tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.black));
             }
         } else {
             tvTenantContractPeriod.setText("Chưa có hợp đồng chính thức");
             tvTenantContractDeposit.setText("0 đ");
             tvTenantDaysRemaining.setText("⏳ Chưa xác định hạn");
-            tvTenantDaysRemaining.setBackgroundColor(0xFFF1F5F9);
-            tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            tvTenantDaysRemaining.setBackgroundColor(ContextCompat.getColor(this, R.color.gray_bg));
+            tvTenantDaysRemaining.setTextColor(ContextCompat.getColor(this, R.color.gray_text));
         }
     }
 

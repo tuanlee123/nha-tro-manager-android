@@ -51,7 +51,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Giá thuê: 2,500,000 đ/tháng"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/black"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -66,7 +66,7 @@
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
                 android:text="TRỐNG"
-                android:textColor="@color/primary"
+                android:textColor="@color/black"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </RelativeLayout>
@@ -110,7 +110,7 @@
                     android:layout_width="220dp"
                     android:layout_height="220dp"
                     android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_badge_vacant"
+                    android:background="@drawable/bg_input_border"
                     android:contentDescription="Mã QR Nhận Phòng"
                     android:padding="12dp"
                     android:scaleType="fitCenter" />
@@ -120,7 +120,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="#F1F5F9"
+                    android:background="@color/gray_bg"
                     android:gravity="center"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp"
@@ -130,7 +130,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Mã Token: "
-                        android:textColor="@color/text_secondary"
+                        android:textColor="@color/gray_text"
                         android:textSize="13sp" />
 
                     <TextView
@@ -138,7 +138,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="—"
-                        android:textColor="@color/primary_dark"
+                        android:textColor="@color/black"
                         android:textSize="16sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -151,11 +151,13 @@
                     android:layout_height="40dp"
                     android:layout_marginTop="14dp"
                     android:text="ĐỔI MÃ QR MỚI"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/blue_primary"
                     android:textSize="12sp"
+                    app:backgroundTint="@color/white"
+                    app:cornerRadius="8dp"
                     app:icon="@android:drawable/ic_menu_rotate"
-                    app:iconTint="@color/primary"
-                    app:strokeColor="@color/primary"
+                    app:iconTint="@color/blue_primary"
+                    app:strokeColor="@color/blue_primary"
                     app:strokeWidth="1dp" />
 
             </LinearLayout>
@@ -211,12 +213,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="44dp"
                         android:layout_marginTop="16dp"
-                        android:backgroundTint="@color/primary"
                         android:text="LẬP HỢP ĐỒNG / THÊM KHÁCH"
                         android:textColor="@color/white"
                         android:textSize="13sp"
+                        app:backgroundTint="@color/blue_primary"
                         app:cornerRadius="10dp"
-                        app:icon="@android:drawable/ic_input_add" />
+                        app:icon="@android:drawable/ic_input_add"
+                        app:iconTint="@color/white" />
                 </LinearLayout>
 
                 <!-- STATE 2: PHÒNG ĐANG THUÊ -->
@@ -233,7 +236,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Người đại diện thuê:"
-                        android:textColor="@color/primary_dark"
+                        android:textColor="@color/black"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -317,7 +320,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Hợp đồng thuê:"
-                        android:textColor="@color/primary_dark"
+                        android:textColor="@color/black"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -331,7 +334,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Ngày bắt đầu: "
-                            android:textColor="@color/text_secondary"
+                            android:textColor="@color/gray_text"
                             android:textSize="14sp" />
 
                         <TextView
@@ -339,7 +342,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="01/01/2026"
-                            android:textColor="@color/text_primary"
+                            android:textColor="@color/black"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -354,7 +357,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Ngày kết thúc: "
-                            android:textColor="@color/text_secondary"
+                            android:textColor="@color/gray_text"
                             android:textSize="14sp" />
 
                         <TextView
@@ -362,7 +365,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="01/07/2026"
-                            android:textColor="@color/text_primary"
+                            android:textColor="@color/black"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -377,7 +380,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Tiền đặt cọc: "
-                            android:textColor="@color/text_secondary"
+                            android:textColor="@color/gray_text"
                             android:textSize="14sp" />
 
                         <TextView
@@ -385,7 +388,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="2,500,000 đ"
-                            android:textColor="@color/primary"
+                            android:textColor="@color/black"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -396,11 +399,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:background="#FEF3C7"
+                        android:background="@color/gray_bg"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="5dp"
                         android:text="⏳ Còn 45 ngày nữa hết hạn"
-                        android:textColor="#B45309"
+                        android:textColor="@color/black"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -419,9 +422,11 @@
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:text="Sửa hợp đồng"
-                            android:textColor="@color/primary"
+                            android:textColor="@color/blue_primary"
                             android:textSize="12sp"
-                            app:strokeColor="@color/primary"
+                            app:backgroundTint="@color/white"
+                            app:cornerRadius="8dp"
+                            app:strokeColor="@color/blue_primary"
                             app:strokeWidth="1dp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -430,10 +435,11 @@
                             android:layout_height="44dp"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
-                            android:backgroundTint="@color/status_unpaid"
                             android:text="Thanh lý / Trả"
                             android:textColor="@color/white"
-                            android:textSize="12sp" />
+                            android:textSize="12sp"
+                            app:backgroundTint="@color/red_danger"
+                            app:cornerRadius="8dp" />
                     </LinearLayout>
 
                     <!-- Button Nhắc gia hạn hợp đồng (Chỉ hiện khi phòng đang có người thuê) -->
@@ -444,10 +450,12 @@
                         android:layout_height="44dp"
                         android:layout_marginTop="8dp"
                         android:text="🔔 NHẮC GIA HẠN HỢP ĐỒNG"
-                        android:textColor="@color/secondary"
+                        android:textColor="@color/blue_primary"
                         android:textSize="12sp"
                         android:textStyle="bold"
-                        app:strokeColor="@color/secondary"
+                        app:backgroundTint="@color/white"
+                        app:cornerRadius="8dp"
+                        app:strokeColor="@color/blue_primary"
                         app:strokeWidth="1dp"
                         android:visibility="gone" />
 
@@ -488,7 +496,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="#F8FAFC"
+                    android:background="@color/gray_bg"
                     android:orientation="vertical"
                     android:padding="12dp"
                     android:visibility="gone">
@@ -502,7 +510,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Hóa đơn tháng 03/2026"
-                            android:textColor="@color/text_primary"
+                            android:textColor="@color/black"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -515,7 +523,7 @@
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="3dp"
                             android:text="CHƯA THU"
-                            android:textColor="@color/status_unpaid"
+                            android:textColor="@color/black"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </RelativeLayout>
@@ -526,7 +534,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="Tổng cộng: 3,080,000 đ"
-                        android:textColor="@color/primary"
+                        android:textColor="@color/black"
                         android:textSize="15sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -537,7 +545,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="Chưa có hóa đơn nào cho phòng này."
-                    android:textColor="@color/text_secondary"
+                    android:textColor="@color/gray_text"
                     android:textSize="13sp" />
 
                 <!-- Action buttons -->
@@ -551,12 +559,13 @@
                         android:id="@+id/btnGoCreateInvoice"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
-                        android:backgroundTint="@color/primary"
                         android:text="CHỐT ĐIỆN NƯỚC / LẬP HÓA ĐƠN"
                         android:textColor="@color/white"
                         android:textSize="13sp"
+                        app:backgroundTint="@color/blue_primary"
                         app:cornerRadius="10dp"
-                        app:icon="@android:drawable/ic_menu_edit" />
+                        app:icon="@android:drawable/ic_menu_edit"
+                        app:iconTint="@color/white" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnViewLatestInvoice"
@@ -565,10 +574,11 @@
                         android:layout_height="44dp"
                         android:layout_marginTop="8dp"
                         android:text="XEM HÓA ĐƠN GẦN NHẤT &amp; VIETQR"
-                        android:textColor="@color/primary"
+                        android:textColor="@color/blue_primary"
                         android:textSize="13sp"
+                        app:backgroundTint="@color/white"
                         app:cornerRadius="10dp"
-                        app:strokeColor="@color/primary"
+                        app:strokeColor="@color/blue_primary"
                         app:strokeWidth="1dp" />
                 </LinearLayout>
 

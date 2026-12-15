@@ -64,13 +64,16 @@
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Số phòng (Ví dụ: 102, 201)">
+                    android:hint="Số phòng (Ví dụ: 102, 201)"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etRoomNumber"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="textCapCharacters" />
+                        android:inputType="textCapCharacters"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Base Price -->
@@ -80,13 +83,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Giá thuê cơ bản (đ/tháng)">
+                    android:hint="Giá thuê cơ bản (đ/tháng)"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBasePrice"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number" />
+                        android:inputType="number"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <TextView
@@ -95,7 +101,7 @@
                     android:layout_marginTop="16dp"
                     android:layout_marginBottom="8dp"
                     android:text="Đơn giá dịch vụ"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/black"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -105,14 +111,17 @@
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Đơn giá điện (đ/kWh)">
+                    android:hint="Đơn giá điện (đ/kWh)"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etElecPrice"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="number"
-                        android:text="3500" />
+                        android:text="3500"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Water Unit Price -->
@@ -122,14 +131,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Đơn giá nước (đ/khối)">
+                    android:hint="Đơn giá nước (đ/khối)"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etWaterPrice"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="number"
-                        android:text="15000" />
+                        android:text="15000"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Wifi Fee -->
@@ -139,14 +151,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Phí Wifi (đ/tháng)">
+                    android:hint="Phí Wifi (đ/tháng)"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etWifiFee"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="number"
-                        android:text="100000" />
+                        android:text="100000"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Garbage Fee -->
@@ -156,14 +171,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Phí rác (đ/tháng)">
+                    android:hint="Phí rác (đ/tháng)"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etGarbageFee"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="number"
-                        android:text="30000" />
+                        android:text="30000"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Bike Unit Price & Bike Count in row -->
@@ -181,14 +199,17 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:hint="Phí gửi xe (đ/xe)">
+                        android:hint="Phí gửi xe (đ/xe)"
+                        app:boxBackgroundColor="@color/white"
+                        app:boxStrokeColor="@color/box_stroke_selector">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etBikeUnitPrice"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="number"
-                            android:text="100000" />
+                            android:text="100000"
+                            android:textColor="@color/black" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -198,14 +219,17 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:hint="Số xe hiện tại">
+                        android:hint="Số xe hiện tại"
+                        app:boxBackgroundColor="@color/white"
+                        app:boxStrokeColor="@color/box_stroke_selector">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etCurrentBikeCount"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="number"
-                            android:text="0" />
+                            android:text="0"
+                            android:textColor="@color/black" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
@@ -216,14 +240,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Số người ở tối đa (1 - 6)">
+                    android:hint="Số người ở tối đa (1 - 6)"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etMaxTenants"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="number"
-                        android:text="4" />
+                        android:text="4"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- QR Token hint/custom -->
@@ -233,13 +260,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Mã QR Token (Để trống để tự tạo)">
+                    android:hint="Mã QR Token (Để trống để tự tạo)"
+                    app:boxBackgroundColor="@color/white"
+                    app:boxStrokeColor="@color/box_stroke_selector">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etQrToken"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="textCapCharacters" />
+                        android:inputType="textCapCharacters"
+                        android:textColor="@color/black" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Save Button -->
@@ -248,11 +278,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="24dp"
-                    android:backgroundTint="@color/primary"
                     android:text="LƯU THÔNG TIN PHÒNG"
                     android:textColor="@color/white"
                     android:textSize="15sp"
                     android:textStyle="bold"
+                    app:backgroundTint="@color/blue_primary"
                     app:cornerRadius="12dp" />
 
             </LinearLayout>

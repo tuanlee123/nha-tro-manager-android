@@ -79,8 +79,8 @@ public class InvoiceHistoryAdapter extends RecyclerView.Adapter<InvoiceHistoryAd
         if (invoice.isPaid()) {
             holder.tvHistoryStatusBadge.setText("ĐÃ THU");
             holder.tvHistoryStatusBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_paid));
-            holder.tvHistoryStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_paid));
-            holder.tvHistoryTotalAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_paid));
+            holder.tvHistoryStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
+            holder.tvHistoryTotalAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
 
             if (invoice.getPaidAt() > 0) {
                 holder.tvHistoryDate.setText("Đã thu: " + sdf.format(new Date(invoice.getPaidAt())));
@@ -90,8 +90,8 @@ public class InvoiceHistoryAdapter extends RecyclerView.Adapter<InvoiceHistoryAd
         } else {
             holder.tvHistoryStatusBadge.setText("CHƯA THU");
             holder.tvHistoryStatusBadge.setBackground(ContextCompat.getDrawable(holder.itemView.getContext(), R.drawable.bg_badge_unpaid));
-            holder.tvHistoryStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_unpaid));
-            holder.tvHistoryTotalAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.status_unpaid));
+            holder.tvHistoryStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
+            holder.tvHistoryTotalAmount.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.black));
 
             if (invoice.getCreatedAt() > 0) {
                 holder.tvHistoryDate.setText("Lập ngày: " + sdf.format(new Date(invoice.getCreatedAt())));

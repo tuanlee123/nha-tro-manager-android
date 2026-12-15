@@ -38,7 +38,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Phòng 101"
-                    android:textColor="@color/primary_dark"
+                    android:textColor="@color/black"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="• Tháng 03/2026"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="@color/gray_text"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -61,7 +61,7 @@
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
                 android:text="CHƯA THU"
-                android:textColor="@color/status_unpaid"
+                android:textColor="@color/black"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </RelativeLayout>
@@ -109,7 +109,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="3,080,000 đ"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/black"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
