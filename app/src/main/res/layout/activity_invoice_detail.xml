@@ -577,7 +577,10 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- Bottom Navigation pinned (hidden automatically for TENANT) -->
+    <!-- Bottom Navigation pinned for OWNER -->
     <include layout="@layout/layout_owner_bottom_nav" />
+
+    <!-- Bottom Navigation pinned for TENANT -->
+    <include layout="@layout/layout_tenant_bottom_nav" />
 
 </LinearLayout>

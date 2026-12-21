@@ -26,6 +26,7 @@ import com.example.myapplication.data.entity.User;
 import com.example.myapplication.utils.InvoiceDeleteHelper;
 import com.example.myapplication.utils.OwnerBottomNavHelper;
 import com.example.myapplication.utils.SessionManager;
+import com.example.myapplication.utils.TenantBottomNavHelper;
 import com.google.android.material.button.MaterialButton;
 
 import java.net.URLEncoder;
@@ -105,15 +106,31 @@ public class InvoiceDetailActivity extends AppCompatActivity {
         }
 
         initViews();
-        OwnerBottomNavHelper.setup(this, R.id.nav_rooms);
+        setupBottomNav();
         setupListeners();
         loadInvoiceData();
+    }
+
+    private void setupBottomNav() {
+        boolean isOwner = "OWNER".equalsIgnoreCase(sessionManager.getRole());
+        View ownerNavContainer = findViewById(R.id.layoutBottomNavContainer);
+        View tenantNavContainer = findViewById(R.id.layoutTenantBottomNavContainer);
+
+        if (isOwner) {
+            if (tenantNavContainer != null) tenantNavContainer.setVisibility(View.GONE);
+            if (ownerNavContainer != null) ownerNavContainer.setVisibility(View.VISIBLE);
+            OwnerBottomNavHelper.setup(this, 0);
+        } else {
+            if (ownerNavContainer != null) ownerNavContainer.setVisibility(View.GONE);
+            if (tenantNavContainer != null) tenantNavContainer.setVisibility(View.VISIBLE);
+            TenantBottomNavHelper.setup(this, 0);
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        OwnerBottomNavHelper.setup(this, R.id.nav_rooms);
+        setupBottomNav();
     }
 
     @Override

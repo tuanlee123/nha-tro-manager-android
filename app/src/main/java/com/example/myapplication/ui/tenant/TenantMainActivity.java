@@ -33,6 +33,7 @@ import com.example.myapplication.ui.invoice.InvoiceDetailActivity;
 import com.example.myapplication.ui.invoice.InvoiceHistoryAdapter;
 import com.example.myapplication.ui.owner.NotificationAdapter;
 import com.example.myapplication.utils.SessionManager;
+import com.example.myapplication.utils.TenantBottomNavHelper;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
@@ -152,6 +153,26 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         loadTenantData();
         loadNotificationsData();
         loadAccountData();
+
+        int initialTab = getIntent().getIntExtra(TenantBottomNavHelper.EXTRA_SELECTED_TAB, R.id.nav_rooms);
+        selectTab(initialTab);
+        if (bottomNavTenant != null && initialTab != 0) {
+            bottomNavTenant.setSelectedItemId(initialTab);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.hasExtra(TenantBottomNavHelper.EXTRA_SELECTED_TAB)) {
+            int targetTab = intent.getIntExtra(TenantBottomNavHelper.EXTRA_SELECTED_TAB, R.id.nav_rooms);
+            if (bottomNavTenant != null) {
+                bottomNavTenant.setSelectedItemId(targetTab);
+            }
+            selectTab(targetTab);
+        }
+        loadTenantData();
     }
 
     private void checkNotificationPermission() {

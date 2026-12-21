@@ -527,8 +527,17 @@ public class FirestoreSyncManager {
 
                                     if ("OWNER".equalsIgnoreCase(userRole)) {
                                         if ("OWNER".equalsIgnoreCase(targetRole)) {
-                                            if (notif.getTargetUserId() == currentUserId || notif.getOwnerId() == currentUserId) {
+                                            if (notif.getOwnerId() > 0) {
+                                                if (notif.getOwnerId() == currentUserId || notif.getTargetUserId() == currentUserId) {
+                                                    matches = true;
+                                                }
+                                            } else if (notif.getTargetUserId() == currentUserId) {
                                                 matches = true;
+                                            } else if (notif.getRoomId() > 0) {
+                                                Room r = db.roomDao().getRoomById(notif.getRoomId());
+                                                if (r != null && r.getOwnerId() == currentUserId) {
+                                                    matches = true;
+                                                }
                                             }
                                         }
                                     } else {
@@ -786,7 +795,11 @@ public class FirestoreSyncManager {
                             if (taskNotifs.isSuccessful() && taskNotifs.getResult() != null) {
                                 for (DocumentSnapshot doc : taskNotifs.getResult().getDocuments()) {
                                     AppNotification notif = parseNotificationSnapshot(doc);
-                                    if (notif != null) db.notificationDao().insertOrUpdate(notif);
+                                    if (notif != null && "OWNER".equalsIgnoreCase(notif.getTargetRole())) {
+                                        if (notif.getOwnerId() == ownerId || notif.getTargetUserId() == ownerId) {
+                                            db.notificationDao().insertOrUpdate(notif);
+                                        }
+                                    }
                                 }
                             }
                         } catch (Exception e) {
