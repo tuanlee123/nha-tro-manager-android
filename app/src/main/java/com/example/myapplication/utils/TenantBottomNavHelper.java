@@ -38,20 +38,27 @@ public final class TenantBottomNavHelper {
             bottomNav.setSelectedItemId(activeTabId);
         }
 
-        // Fetch unread count to display badge for tenant
+        // Fetch unread & pending incident counts to display badges for tenant
         long tenantId = sessionManager.getUserId();
         if (tenantId > 0) {
             AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                User tenant = AppDatabase.getInstance(activity).userDao().getUserById(tenantId);
+                AppDatabase db = AppDatabase.getInstance(activity);
+                User tenant = db.userDao().getUserById(tenantId);
                 int unreadCount;
+                int pendingIncidents = 0;
                 if (tenant != null && tenant.getRoomId() != null && tenant.getRoomId() > 0) {
-                    unreadCount = AppDatabase.getInstance(activity).notificationDao()
+                    unreadCount = db.notificationDao()
                             .getUnreadCountForTenantWithRoom(tenantId, tenant.getRoomId(), tenant.getJoinedAt());
+                    pendingIncidents = db.incidentReportDao().getPendingCountByRoom(tenant.getRoomId());
                 } else {
-                    unreadCount = AppDatabase.getInstance(activity).notificationDao()
+                    unreadCount = db.notificationDao()
                             .getUnreadCountForTenantWithoutRoom(tenantId);
                 }
-                activity.runOnUiThread(() -> updateNotificationBadge(activity, unreadCount));
+                final int finalPendingIncidents = pendingIncidents;
+                activity.runOnUiThread(() -> {
+                    updateNotificationBadge(activity, unreadCount);
+                    updateIncidentBadge(activity, finalPendingIncidents);
+                });
             });
         }
 
@@ -77,6 +84,23 @@ public final class TenantBottomNavHelper {
         if (unreadCount > 0) {
             badge.setVisible(true);
             badge.setNumber(unreadCount);
+            badge.setBackgroundColor(ContextCompat.getColor(activity, R.color.red_danger));
+            badge.setBadgeTextColor(ContextCompat.getColor(activity, R.color.white));
+        } else {
+            badge.setVisible(false);
+            badge.clearNumber();
+        }
+    }
+
+    public static void updateIncidentBadge(Activity activity, int pendingCount) {
+        if (activity == null) return;
+        BottomNavigationView bottomNav = activity.findViewById(R.id.bottomNavTenant);
+        if (bottomNav == null) return;
+
+        BadgeDrawable badge = bottomNav.getOrCreateBadge(R.id.nav_report);
+        if (pendingCount > 0) {
+            badge.setVisible(true);
+            badge.setNumber(pendingCount);
             badge.setBackgroundColor(ContextCompat.getColor(activity, R.color.red_danger));
             badge.setBadgeTextColor(ContextCompat.getColor(activity, R.color.white));
         } else {

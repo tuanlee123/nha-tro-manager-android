@@ -1313,14 +1313,18 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
             User tenant = db.userDao().getUserById(userId);
             List<IncidentReport> reports = new ArrayList<>();
+            int pendingCount = 0;
             if (tenant != null && tenant.getRoomId() != null && tenant.getRoomId() > 0) {
                 List<IncidentReport> list = db.incidentReportDao().getReportsByRoom(tenant.getRoomId());
                 if (list != null) {
                     reports.addAll(list);
                 }
+                pendingCount = db.incidentReportDao().getPendingCountByRoom(tenant.getRoomId());
             }
 
+            final int finalPendingCount = pendingCount;
             runOnUiThread(() -> {
+                TenantBottomNavHelper.updateIncidentBadge(TenantMainActivity.this, finalPendingCount);
                 if (tenantIncidentAdapter != null) {
                     tenantIncidentAdapter.setData(reports);
                 }

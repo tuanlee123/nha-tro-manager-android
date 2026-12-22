@@ -24,6 +24,9 @@ public interface IncidentReportDao {
     @Query("SELECT COUNT(*) FROM incident_reports WHERE ownerId = :ownerId AND status != 'RESOLVED'")
     int getPendingCountByOwner(long ownerId);
 
+    @Query("SELECT COUNT(*) FROM incident_reports WHERE roomId = :roomId AND status != 'RESOLVED'")
+    int getPendingCountByRoom(long roomId);
+
     @Query("DELETE FROM incident_reports WHERE id = :id")
     void deleteById(long id);
 }
