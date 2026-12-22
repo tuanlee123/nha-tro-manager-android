@@ -37,12 +37,17 @@ public final class OwnerBottomNavHelper {
             bottomNav.setSelectedItemId(activeTabId);
         }
 
-        // Fetch unread count to display badge
+        // Fetch unread & pending incident counts to display badges
         long ownerId = sessionManager.getUserId();
         if (ownerId > 0) {
             AppDatabase.getDatabaseWriteExecutor().execute(() -> {
-                int unreadCount = AppDatabase.getInstance(activity).notificationDao().getUnreadCountForOwner(ownerId);
-                activity.runOnUiThread(() -> updateNotificationBadge(activity, unreadCount));
+                AppDatabase db = AppDatabase.getInstance(activity);
+                int unreadCount = db.notificationDao().getUnreadCountForOwner(ownerId);
+                int pendingIncidents = db.incidentReportDao().getPendingCountByOwner(ownerId);
+                activity.runOnUiThread(() -> {
+                    updateNotificationBadge(activity, unreadCount);
+                    updateIncidentBadge(activity, pendingIncidents);
+                });
             });
         }
 
@@ -68,6 +73,23 @@ public final class OwnerBottomNavHelper {
         if (unreadCount > 0) {
             badge.setVisible(true);
             badge.setNumber(unreadCount);
+            badge.setBackgroundColor(ContextCompat.getColor(activity, R.color.red_danger));
+            badge.setBadgeTextColor(ContextCompat.getColor(activity, R.color.white));
+        } else {
+            badge.setVisible(false);
+            badge.clearNumber();
+        }
+    }
+
+    public static void updateIncidentBadge(Activity activity, int pendingCount) {
+        if (activity == null) return;
+        BottomNavigationView bottomNav = activity.findViewById(R.id.bottomNavOwner);
+        if (bottomNav == null) return;
+
+        BadgeDrawable badge = bottomNav.getOrCreateBadge(R.id.nav_incidents);
+        if (pendingCount > 0) {
+            badge.setVisible(true);
+            badge.setNumber(pendingCount);
             badge.setBackgroundColor(ContextCompat.getColor(activity, R.color.red_danger));
             badge.setBadgeTextColor(ContextCompat.getColor(activity, R.color.white));
         } else {

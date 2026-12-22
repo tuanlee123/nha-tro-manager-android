@@ -2,20 +2,24 @@ package com.example.myapplication.ui.owner;
 
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatSpinner;
 import androidx.core.app.ActivityCompat;
@@ -32,12 +36,14 @@ import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
+import com.example.myapplication.data.entity.IncidentReport;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
 import com.example.myapplication.ui.auth.LoginActivity;
 import com.example.myapplication.ui.invoice.InvoiceDetailActivity;
 import com.example.myapplication.ui.invoice.InvoiceHistoryAdapter;
+import com.example.myapplication.utils.ImageBase64Helper;
 import com.example.myapplication.utils.OwnerBottomNavHelper;
 import com.example.myapplication.utils.RevenueFilterHelper;
 import com.example.myapplication.utils.SessionManager;
@@ -115,6 +121,13 @@ public class OwnerMainActivity extends AppCompatActivity
     private NotificationAdapter notificationAdapter;
     private final List<AppNotification> allNotifications = new ArrayList<>();
 
+    // Tab 4: Incidents
+    private NestedScrollView layoutTabIncidents;
+    private TextView tvEmptyOwnerIncidents;
+    private RecyclerView rvOwnerIncidents;
+    private IncidentReportAdapter incidentReportAdapter;
+    private final List<IncidentReport> allIncidents = new ArrayList<>();
+
     // Tab 4: Account & VietQR Config
     private TextInputEditText etAccountBoardingHouse;
     private TextInputEditText etAccountFullName;
@@ -160,6 +173,7 @@ public class OwnerMainActivity extends AppCompatActivity
     private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = () -> {
         loadOwnerAndRoomData();
         loadNotificationsData();
+        loadIncidentsData();
     };
 
     @Override
@@ -224,6 +238,7 @@ public class OwnerMainActivity extends AppCompatActivity
         super.onResume();
         loadOwnerAndRoomData();
         loadNotificationsData();
+        loadIncidentsData();
     }
 
     private void initViews() {
@@ -231,6 +246,7 @@ public class OwnerMainActivity extends AppCompatActivity
         layoutTabRooms = findViewById(R.id.layoutTabRooms);
         layoutTabRevenue = findViewById(R.id.layoutTabRevenue);
         layoutTabNotifications = findViewById(R.id.layoutTabNotifications);
+        layoutTabIncidents = findViewById(R.id.layoutTabIncidents);
         layoutTabAccount = findViewById(R.id.layoutTabAccount);
 
         // Tab 1: Rooms
@@ -275,7 +291,11 @@ public class OwnerMainActivity extends AppCompatActivity
         tvEmptyNotifications = findViewById(R.id.tvEmptyNotifications);
         rvNotifications = findViewById(R.id.rvNotifications);
 
-        // Tab 4: Account
+        // Tab 4: Incidents
+        tvEmptyOwnerIncidents = findViewById(R.id.tvEmptyOwnerIncidents);
+        rvOwnerIncidents = findViewById(R.id.rvOwnerIncidents);
+
+        // Tab 5: Account
         etAccountBoardingHouse = findViewById(R.id.etAccountBoardingHouse);
         etAccountFullName = findViewById(R.id.etAccountFullName);
         etAccountPhone = findViewById(R.id.etAccountPhone);
@@ -312,6 +332,10 @@ public class OwnerMainActivity extends AppCompatActivity
         notificationAdapter = new NotificationAdapter(this::onNotificationClicked);
         rvNotifications.setLayoutManager(new LinearLayoutManager(this));
         rvNotifications.setAdapter(notificationAdapter);
+
+        incidentReportAdapter = new IncidentReportAdapter(false, this::showIncidentDetailDialog);
+        rvOwnerIncidents.setLayoutManager(new LinearLayoutManager(this));
+        rvOwnerIncidents.setAdapter(incidentReportAdapter);
     }
 
     private void setupSpinners() {
@@ -538,7 +562,8 @@ public class OwnerMainActivity extends AppCompatActivity
     }
 
     private void selectTab(int itemId) {
-        int validTab = (itemId == R.id.nav_revenue || itemId == R.id.nav_notifications || itemId == R.id.nav_account)
+        int validTab = (itemId == R.id.nav_revenue || itemId == R.id.nav_notifications
+                || itemId == R.id.nav_incidents || itemId == R.id.nav_account)
                 ? itemId : R.id.nav_rooms;
         if (bottomNavOwner.getSelectedItemId() != validTab) {
             bottomNavOwner.setSelectedItemId(validTab);
@@ -550,9 +575,12 @@ public class OwnerMainActivity extends AppCompatActivity
         layoutTabRooms.setVisibility(itemId == R.id.nav_rooms ? View.VISIBLE : View.GONE);
         layoutTabRevenue.setVisibility(itemId == R.id.nav_revenue ? View.VISIBLE : View.GONE);
         layoutTabNotifications.setVisibility(itemId == R.id.nav_notifications ? View.VISIBLE : View.GONE);
+        layoutTabIncidents.setVisibility(itemId == R.id.nav_incidents ? View.VISIBLE : View.GONE);
         layoutTabAccount.setVisibility(itemId == R.id.nav_account ? View.VISIBLE : View.GONE);
         if (itemId == R.id.nav_notifications) {
             loadNotificationsData();
+        } else if (itemId == R.id.nav_incidents) {
+            loadIncidentsData();
         }
     }
 
@@ -1324,6 +1352,169 @@ public class OwnerMainActivity extends AppCompatActivity
                         Toast.makeText(OwnerMainActivity.this, "Đổi mật khẩu thành công!", Toast.LENGTH_SHORT).show();
                     });
                 });
+            });
+        });
+    }
+
+    private void loadIncidentsData() {
+        long ownerId = sessionManager.getUserId();
+        if (ownerId <= 0) {
+            User firstOwner = db.userDao().getFirstOwner();
+            if (firstOwner != null) {
+                ownerId = firstOwner.getId();
+            }
+        }
+        if (ownerId <= 0) return;
+
+        final long currentOwnerId = ownerId;
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            List<IncidentReport> reports = db.incidentReportDao().getReportsByOwner(currentOwnerId);
+            int pendingCount = db.incidentReportDao().getPendingCountByOwner(currentOwnerId);
+
+            runOnUiThread(() -> {
+                allIncidents.clear();
+                if (reports != null) {
+                    allIncidents.addAll(reports);
+                }
+                if (incidentReportAdapter != null) {
+                    incidentReportAdapter.setData(allIncidents);
+                }
+                OwnerBottomNavHelper.updateIncidentBadge(OwnerMainActivity.this, pendingCount);
+
+                if (tvEmptyOwnerIncidents != null && rvOwnerIncidents != null) {
+                    if (allIncidents.isEmpty()) {
+                        tvEmptyOwnerIncidents.setVisibility(View.VISIBLE);
+                        rvOwnerIncidents.setVisibility(View.GONE);
+                    } else {
+                        tvEmptyOwnerIncidents.setVisibility(View.GONE);
+                        rvOwnerIncidents.setVisibility(View.VISIBLE);
+                    }
+                }
+            });
+        });
+    }
+
+    private void showIncidentDetailDialog(IncidentReport report) {
+        if (report == null) return;
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_incident_detail, null);
+
+        TextView tvTitle = dialogView.findViewById(R.id.tvDialogIncidentTitle);
+        TextView tvStatus = dialogView.findViewById(R.id.tvDialogIncidentStatus);
+        TextView tvTenant = dialogView.findViewById(R.id.tvDialogIncidentTenant);
+        TextView tvDates = dialogView.findViewById(R.id.tvDialogIncidentDates);
+        ImageView ivImage = dialogView.findViewById(R.id.ivDialogIncidentImage);
+        TextView tvDescription = dialogView.findViewById(R.id.tvDialogIncidentDescription);
+        MaterialButton btnMarkReceived = dialogView.findViewById(R.id.btnDialogMarkReceived);
+        MaterialButton btnMarkResolved = dialogView.findViewById(R.id.btnDialogMarkResolved);
+        MaterialButton btnClose = dialogView.findViewById(R.id.btnDialogCloseIncident);
+
+        String roomLabel = !TextUtils.isEmpty(report.getRoomNumber())
+                ? "Phòng " + report.getRoomNumber()
+                : "Phòng #" + report.getRoomId();
+        tvTitle.setText(roomLabel);
+
+        String status = report.getStatus();
+        if (IncidentReport.STATUS_RESOLVED.equals(status)) {
+            tvStatus.setText("ĐÃ XỬ LÝ");
+            tvStatus.setBackgroundResource(R.drawable.bg_badge_paid);
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.black));
+        } else if (IncidentReport.STATUS_RECEIVED.equals(status)) {
+            tvStatus.setText("ĐÃ TIẾP NHẬN");
+            tvStatus.setBackgroundResource(R.drawable.bg_badge_received);
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.blue_primary));
+        } else {
+            tvStatus.setText("CHỜ TIẾP NHẬN");
+            tvStatus.setBackgroundResource(R.drawable.bg_badge_debt);
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.red_danger));
+        }
+
+        String tenantName = !TextUtils.isEmpty(report.getTenantName()) ? report.getTenantName() : "Khách thuê";
+        tvTenant.setText("Người báo: " + tenantName);
+        tvDates.setText("Ngày xảy ra: " + (!TextUtils.isEmpty(report.getIncidentDate()) ? report.getIncidentDate() : "-")
+                + "\nNgày báo cáo: " + (!TextUtils.isEmpty(report.getReportDate()) ? report.getReportDate() : "-"));
+        tvDescription.setText(!TextUtils.isEmpty(report.getDescription()) ? report.getDescription() : "");
+
+        Bitmap bmp = ImageBase64Helper.base64ToBitmap(report.getImageData());
+        if (bmp != null) {
+            ivImage.setVisibility(View.VISIBLE);
+            ivImage.setImageBitmap(bmp);
+        } else {
+            ivImage.setVisibility(View.GONE);
+        }
+
+        btnMarkReceived.setVisibility(IncidentReport.STATUS_PENDING.equals(status) ? View.VISIBLE : View.GONE);
+        btnMarkResolved.setVisibility(!IncidentReport.STATUS_RESOLVED.equals(status) ? View.VISIBLE : View.GONE);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+
+        String roomNo = !TextUtils.isEmpty(report.getRoomNumber()) ? report.getRoomNumber() : String.valueOf(report.getRoomId());
+        String desc = !TextUtils.isEmpty(report.getDescription()) ? report.getDescription() : "";
+
+        btnMarkReceived.setOnClickListener(v -> updateIncidentStatusAndNotify(
+                report,
+                IncidentReport.STATUS_RECEIVED,
+                "Chủ trọ đã nhận báo cáo sự cố",
+                "Phòng " + roomNo + ": Chủ trọ đã tiếp nhận sự cố '" + desc + "' và đang sắp xếp xử lý.",
+                "INCIDENT_RECEIVED",
+                dialog
+        ));
+
+        btnMarkResolved.setOnClickListener(v -> updateIncidentStatusAndNotify(
+                report,
+                IncidentReport.STATUS_RESOLVED,
+                "Sự cố đã được xử lý",
+                "Phòng " + roomNo + ": Sự cố '" + desc + "' đã được chủ trọ xác nhận xử lý hoàn tất.",
+                "INCIDENT_RESOLVED",
+                dialog
+        ));
+
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+    }
+
+    private void updateIncidentStatusAndNotify(IncidentReport report,
+                                               String newStatus,
+                                               String notifTitle,
+                                               String notifMessage,
+                                               String notifType,
+                                               AlertDialog dialog) {
+        long now = System.currentTimeMillis();
+        report.setStatus(newStatus);
+        report.setUpdatedAt(now);
+
+        AppNotification notif = new AppNotification(
+                now + 1,
+                report.getTenantId(),
+                report.getRoomId(),
+                notifTitle,
+                notifMessage,
+                notifType,
+                now,
+                false
+        );
+        notif.setOwnerId(report.getOwnerId());
+        notif.setTargetRole("TENANT");
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            db.incidentReportDao().insertOrUpdate(report);
+            db.notificationDao().insertOrUpdate(notif);
+
+            FirestoreSyncManager syncManager = FirestoreSyncManager.getInstance(OwnerMainActivity.this);
+            syncManager.syncIncidentReport(report);
+            syncManager.syncNotification(notif);
+
+            runOnUiThread(() -> {
+                if (dialog != null && dialog.isShowing()) {
+                    dialog.dismiss();
+                }
+                loadIncidentsData();
+                Toast.makeText(OwnerMainActivity.this,
+                        IncidentReport.STATUS_RECEIVED.equals(newStatus)
+                                ? "Đã xác nhận tiếp nhận báo cáo"
+                                : "Đã xác nhận xử lý hoàn tất sự cố",
+                        Toast.LENGTH_SHORT).show();
             });
         });
     }

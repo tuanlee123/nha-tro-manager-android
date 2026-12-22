@@ -525,6 +525,241 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
+        <!-- TAB BÁO CÁO SỰ CỐ (layoutTabReport) -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/layoutTabReport"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Báo Cáo Sự Cố"
+                    android:textColor="@color/black"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:cardBackgroundColor="@color/card_bg"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <!-- 1. Thêm ảnh sự cố -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Thêm ảnh sự cố"
+                            android:textColor="@color/black"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="170dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_image_placeholder">
+
+                            <TextView
+                                android:id="@+id/tvReportImagePlaceholder"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:text="Chưa chọn ảnh sự cố"
+                                android:textColor="@color/gray_text"
+                                android:textSize="13sp" />
+
+                            <ImageView
+                                android:id="@+id/ivReportImagePreview"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="Xem trước ảnh sự cố"
+                                android:padding="4dp"
+                                android:scaleType="centerCrop"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPickGalleryReport"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="8dp"
+                                android:minWidth="120dp"
+                                android:paddingStart="16dp"
+                                android:paddingEnd="16dp"
+                                android:text="THƯ VIỆN"
+                                android:textColor="@color/blue_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="10dp"
+                                app:strokeColor="@color/blue_primary" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnTakePhotoReport"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:minWidth="120dp"
+                                android:paddingStart="16dp"
+                                android:paddingEnd="16dp"
+                                android:text="CHỤP ẢNH"
+                                android:textColor="@color/black"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="10dp"
+                                app:strokeColor="@color/gray_border" />
+                        </LinearLayout>
+
+                        <!-- 2. Sự cố gặp phải -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="Sự cố gặp phải (*)"
+                            android:textColor="@color/black"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <EditText
+                            android:id="@+id/etReportDescription"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_input_border"
+                            android:gravity="top|start"
+                            android:hint="Mô tả chi tiết sự cố (vòi nước rỉ, mất điện, hư khóa...)"
+                            android:inputType="textMultiLine|textCapSentences"
+                            android:minLines="3"
+                            android:padding="12dp"
+                            android:textColor="@color/black"
+                            android:textColorHint="@color/gray_text"
+                            android:textSize="14sp" />
+
+                        <!-- 3. Ngày xảy ra -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="Ngày xảy ra"
+                            android:textColor="@color/black"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <EditText
+                            android:id="@+id/etReportIncidentDate"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_input_border"
+                            android:clickable="true"
+                            android:focusable="false"
+                            android:inputType="none"
+                            android:paddingHorizontal="12dp"
+                            android:textColor="@color/black"
+                            android:textSize="14sp" />
+
+                        <!-- 4. Ngày báo cáo -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="Ngày báo cáo"
+                            android:textColor="@color/black"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <EditText
+                            android:id="@+id/etReportDate"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_badge_paid"
+                            android:clickable="false"
+                            android:focusable="false"
+                            android:inputType="none"
+                            android:paddingHorizontal="12dp"
+                            android:textColor="@color/gray_text"
+                            android:textSize="14sp" />
+
+                        <!-- 5. Nút GỬI BÁO CÁO -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSubmitIncidentReport"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="18dp"
+                            android:gravity="center"
+                            android:minWidth="180dp"
+                            android:paddingStart="24dp"
+                            android:paddingEnd="24dp"
+                            android:text="GỬI BÁO CÁO"
+                            android:textColor="@color/white"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/blue_primary"
+                            app:cornerRadius="10dp" />
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Lịch sử báo cáo của phòng bạn -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="Lịch sử báo cáo của phòng bạn"
+                    android:textColor="@color/black"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvEmptyTenantIncidents"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="Chưa có báo cáo sự cố nào."
+                    android:textColor="@color/gray_text"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvTenantIncidents"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:nestedScrollingEnabled="false" />
+
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
         <!-- TAB 3: TÀI KHOẢN (layoutTabAccount) -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/layoutTabAccount"

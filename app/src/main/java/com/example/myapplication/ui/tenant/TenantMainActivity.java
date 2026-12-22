@@ -1,17 +1,22 @@
 package com.example.myapplication.ui.tenant;
 
+import android.Manifest;
+import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -25,13 +30,16 @@ import com.example.myapplication.data.FirestoreSyncManager;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
+import com.example.myapplication.data.entity.IncidentReport;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
 import com.example.myapplication.ui.auth.LoginActivity;
 import com.example.myapplication.ui.invoice.InvoiceDetailActivity;
 import com.example.myapplication.ui.invoice.InvoiceHistoryAdapter;
+import com.example.myapplication.ui.owner.IncidentReportAdapter;
 import com.example.myapplication.ui.owner.NotificationAdapter;
+import com.example.myapplication.utils.ImageBase64Helper;
 import com.example.myapplication.utils.SessionManager;
 import com.example.myapplication.utils.TenantBottomNavHelper;
 import com.google.android.material.badge.BadgeDrawable;
@@ -46,6 +54,7 @@ import com.journeyapps.barcodescanner.ScanOptions;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -65,6 +74,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     private BottomNavigationView bottomNavTenant;
     private NestedScrollView layoutTabRooms;
     private NestedScrollView layoutTabNotifications;
+    private NestedScrollView layoutTabReport;
     private NestedScrollView layoutTabAccount;
 
     // State 1: No room
@@ -101,7 +111,21 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     private NotificationAdapter notificationAdapter;
     private final List<AppNotification> tenantNotifications = new ArrayList<>();
 
-    // Tab 3: Account & Change Password
+    // Tab 3: Incident Report
+    private TextView tvReportImagePlaceholder;
+    private ImageView ivReportImagePreview;
+    private MaterialButton btnPickGalleryReport;
+    private MaterialButton btnTakePhotoReport;
+    private EditText etReportDescription;
+    private EditText etReportIncidentDate;
+    private EditText etReportDate;
+    private MaterialButton btnSubmitIncidentReport;
+    private TextView tvEmptyTenantIncidents;
+    private RecyclerView rvTenantIncidents;
+    private IncidentReportAdapter tenantIncidentAdapter;
+    private String selectedIncidentImageBase64 = null;
+
+    // Tab 4: Account & Change Password
     private TextInputEditText etTenantFullName;
     private TextInputEditText etTenantPhone;
     private TextInputEditText etTenantIdCard;
@@ -124,10 +148,12 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
 
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+    private final SimpleDateFormat sdfDateTime = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
 
     private final FirestoreSyncManager.OnSyncChangeListener syncChangeListener = () -> {
         loadTenantData();
         loadNotificationsData();
+        loadTenantIncidentsData();
     };
 
     private final ActivityResultLauncher<ScanOptions> qrScannerLauncher =
@@ -135,6 +161,37 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
                 if (result.getContents() != null) {
                     String scannedToken = result.getContents().trim();
                     handleJoinWithToken(scannedToken);
+                }
+            });
+
+    private final ActivityResultLauncher<String> galleryPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) {
+                    String base64 = ImageBase64Helper.uriToBase64(this, uri);
+                    if (base64 != null) {
+                        setReportImagePreview(base64);
+                    } else {
+                        Toast.makeText(this, "Không thể đọc ảnh đã chọn", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+
+    private final ActivityResultLauncher<Void> cameraCaptureLauncher =
+            registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), bitmap -> {
+                if (bitmap != null) {
+                    String base64 = ImageBase64Helper.bitmapToBase64(bitmap);
+                    if (base64 != null) {
+                        setReportImagePreview(base64);
+                    }
+                }
+            });
+
+    private final ActivityResultLauncher<String> cameraPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    cameraCaptureLauncher.launch(null);
+                } else {
+                    Toast.makeText(this, "Cần quyền Camera để chụp ảnh sự cố", Toast.LENGTH_SHORT).show();
                 }
             });
 
@@ -208,6 +265,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         super.onResume();
         loadTenantData();
         loadNotificationsData();
+        loadTenantIncidentsData();
         loadAccountData();
     }
 
@@ -218,6 +276,7 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         bottomNavTenant = findViewById(R.id.bottomNavTenant);
         layoutTabRooms = findViewById(R.id.layoutTabRooms);
         layoutTabNotifications = findViewById(R.id.layoutTabNotifications);
+        layoutTabReport = findViewById(R.id.layoutTabReport);
         layoutTabAccount = findViewById(R.id.layoutTabAccount);
 
         layoutNoRoom = findViewById(R.id.layoutNoRoom);
@@ -246,7 +305,20 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         tvEmptyTenantNotifications = findViewById(R.id.tvEmptyTenantNotifications);
         rvTenantNotifications = findViewById(R.id.rvTenantNotifications);
 
-        // Tab 3 Account
+        // Tab 3 Report
+        tvReportImagePlaceholder = findViewById(R.id.tvReportImagePlaceholder);
+        ivReportImagePreview = findViewById(R.id.ivReportImagePreview);
+        btnPickGalleryReport = findViewById(R.id.btnPickGalleryReport);
+        btnTakePhotoReport = findViewById(R.id.btnTakePhotoReport);
+        etReportDescription = findViewById(R.id.etReportDescription);
+        etReportIncidentDate = findViewById(R.id.etReportIncidentDate);
+        etReportDate = findViewById(R.id.etReportDate);
+        btnSubmitIncidentReport = findViewById(R.id.btnSubmitIncidentReport);
+        tvEmptyTenantIncidents = findViewById(R.id.tvEmptyTenantIncidents);
+        rvTenantIncidents = findViewById(R.id.rvTenantIncidents);
+        resetIncidentReportForm();
+
+        // Tab 4 Account
         etTenantFullName = findViewById(R.id.etTenantFullName);
         etTenantPhone = findViewById(R.id.etTenantPhone);
         etTenantIdCard = findViewById(R.id.etTenantIdCard);
@@ -272,6 +344,10 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         notificationAdapter = new NotificationAdapter(this::onNotificationClicked);
         rvTenantNotifications.setLayoutManager(new LinearLayoutManager(this));
         rvTenantNotifications.setAdapter(notificationAdapter);
+
+        tenantIncidentAdapter = new IncidentReportAdapter(true, null);
+        rvTenantIncidents.setLayoutManager(new LinearLayoutManager(this));
+        rvTenantIncidents.setAdapter(tenantIncidentAdapter);
     }
 
     private void setupListeners() {
@@ -306,6 +382,28 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
             btnMarkAllReadTenant.setOnClickListener(v -> markAllNotificationsAsReadTenant());
         }
 
+        if (btnPickGalleryReport != null) {
+            btnPickGalleryReport.setOnClickListener(v -> galleryPickerLauncher.launch("image/*"));
+        }
+
+        if (btnTakePhotoReport != null) {
+            btnTakePhotoReport.setOnClickListener(v -> {
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    cameraCaptureLauncher.launch(null);
+                } else {
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+                }
+            });
+        }
+
+        if (etReportIncidentDate != null) {
+            etReportIncidentDate.setOnClickListener(v -> showIncidentDatePicker());
+        }
+
+        if (btnSubmitIncidentReport != null) {
+            btnSubmitIncidentReport.setOnClickListener(v -> submitIncidentReport());
+        }
+
         if (btnSaveTenantInfo != null) {
             btnSaveTenantInfo.setOnClickListener(v -> saveTenantInfo());
         }
@@ -326,13 +424,20 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
     }
 
     private void selectTab(int itemId) {
-        int validTab = (itemId == R.id.nav_notifications || itemId == R.id.nav_account) ? itemId : R.id.nav_rooms;
+        int validTab = (itemId == R.id.nav_notifications || itemId == R.id.nav_report || itemId == R.id.nav_account)
+                ? itemId : R.id.nav_rooms;
         layoutTabRooms.setVisibility(validTab == R.id.nav_rooms ? View.VISIBLE : View.GONE);
         layoutTabNotifications.setVisibility(validTab == R.id.nav_notifications ? View.VISIBLE : View.GONE);
+        layoutTabReport.setVisibility(validTab == R.id.nav_report ? View.VISIBLE : View.GONE);
         layoutTabAccount.setVisibility(validTab == R.id.nav_account ? View.VISIBLE : View.GONE);
 
         if (validTab == R.id.nav_notifications) {
             loadNotificationsData();
+        } else if (validTab == R.id.nav_report) {
+            if (etReportDate != null) {
+                etReportDate.setText(sdfDateTime.format(new Date()));
+            }
+            loadTenantIncidentsData();
         } else if (validTab == R.id.nav_account) {
             loadAccountData();
         }
@@ -1078,5 +1183,157 @@ public class TenantMainActivity extends AppCompatActivity implements InvoiceHist
         Intent intent = new Intent(this, InvoiceDetailActivity.class);
         intent.putExtra(InvoiceDetailActivity.EXTRA_INVOICE_ID, invoice.getId());
         startActivity(intent);
+    }
+
+    private void setReportImagePreview(String base64) {
+        selectedIncidentImageBase64 = base64;
+        Bitmap bmp = ImageBase64Helper.base64ToBitmap(base64);
+        if (bmp != null && ivReportImagePreview != null) {
+            ivReportImagePreview.setImageBitmap(bmp);
+            ivReportImagePreview.setVisibility(View.VISIBLE);
+            if (tvReportImagePlaceholder != null) {
+                tvReportImagePlaceholder.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private void resetIncidentReportForm() {
+        selectedIncidentImageBase64 = null;
+        if (ivReportImagePreview != null) {
+            ivReportImagePreview.setImageDrawable(null);
+            ivReportImagePreview.setVisibility(View.GONE);
+        }
+        if (tvReportImagePlaceholder != null) {
+            tvReportImagePlaceholder.setVisibility(View.VISIBLE);
+        }
+        if (etReportDescription != null) {
+            etReportDescription.setText("");
+        }
+        Date now = new Date();
+        if (etReportIncidentDate != null) {
+            etReportIncidentDate.setText(sdf.format(now));
+        }
+        if (etReportDate != null) {
+            etReportDate.setText(sdfDateTime.format(now));
+        }
+    }
+
+    private void showIncidentDatePicker() {
+        Calendar cal = Calendar.getInstance();
+        DatePickerDialog dialog = new DatePickerDialog(
+                this,
+                (view, year, month, dayOfMonth) -> {
+                    Calendar picked = Calendar.getInstance();
+                    picked.set(year, month, dayOfMonth);
+                    if (etReportIncidentDate != null) {
+                        etReportIncidentDate.setText(sdf.format(picked.getTime()));
+                    }
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+        );
+        dialog.show();
+    }
+
+    private void submitIncidentReport() {
+        if (currentTenant == null || currentTenant.getRoomId() == null || currentTenant.getRoomId() <= 0 || currentRoom == null) {
+            Toast.makeText(this, "Bạn cần tham gia phòng trước khi gửi báo cáo sự cố", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String description = etReportDescription != null ? etReportDescription.getText().toString().trim() : "";
+        if (TextUtils.isEmpty(description)) {
+            if (etReportDescription != null) {
+                etReportDescription.setError("Vui lòng nhập mô tả sự cố");
+                etReportDescription.requestFocus();
+            }
+            return;
+        }
+
+        String incidentDate = etReportIncidentDate != null ? etReportIncidentDate.getText().toString().trim() : "";
+        if (TextUtils.isEmpty(incidentDate)) {
+            incidentDate = sdf.format(new Date());
+        }
+        long now = System.currentTimeMillis();
+        String reportDate = sdfDateTime.format(new Date(now));
+        String tenantName = !TextUtils.isEmpty(currentTenant.getFullName())
+                ? currentTenant.getFullName()
+                : sessionManager.getFullName();
+
+        IncidentReport report = new IncidentReport(
+                now,
+                currentRoom.getId(),
+                currentRoom.getRoomNumber(),
+                currentRoom.getOwnerId(),
+                currentTenant.getId(),
+                tenantName,
+                description,
+                selectedIncidentImageBase64,
+                incidentDate,
+                reportDate,
+                IncidentReport.STATUS_PENDING,
+                now,
+                now
+        );
+
+        AppNotification notif = new AppNotification(
+                now + 1,
+                currentRoom.getOwnerId(),
+                currentRoom.getId(),
+                "Báo cáo sự cố mới - Phòng " + currentRoom.getRoomNumber(),
+                tenantName + " báo cáo sự cố: " + description,
+                "INCIDENT_REPORT",
+                now,
+                false
+        );
+        notif.setOwnerId(currentRoom.getOwnerId());
+        notif.setTargetRole("OWNER");
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            db.incidentReportDao().insertOrUpdate(report);
+            db.notificationDao().insertOrUpdate(notif);
+
+            FirestoreSyncManager syncManager = FirestoreSyncManager.getInstance(TenantMainActivity.this);
+            syncManager.syncIncidentReport(report);
+            syncManager.syncNotification(notif);
+
+            runOnUiThread(() -> {
+                resetIncidentReportForm();
+                Toast.makeText(TenantMainActivity.this, "Đã gửi báo cáo sự cố đến chủ trọ", Toast.LENGTH_SHORT).show();
+                loadTenantIncidentsData();
+            });
+        });
+    }
+
+    private void loadTenantIncidentsData() {
+        long userId = sessionManager.getUserId();
+        if (userId <= 0) return;
+
+        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+            User tenant = db.userDao().getUserById(userId);
+            List<IncidentReport> reports = new ArrayList<>();
+            if (tenant != null && tenant.getRoomId() != null && tenant.getRoomId() > 0) {
+                List<IncidentReport> list = db.incidentReportDao().getReportsByRoom(tenant.getRoomId());
+                if (list != null) {
+                    reports.addAll(list);
+                }
+            }
+
+            runOnUiThread(() -> {
+                if (tenantIncidentAdapter != null) {
+                    tenantIncidentAdapter.setData(reports);
+                }
+                if (tvEmptyTenantIncidents != null && rvTenantIncidents != null) {
+                    if (reports.isEmpty()) {
+                        tvEmptyTenantIncidents.setVisibility(View.VISIBLE);
+                        rvTenantIncidents.setVisibility(View.GONE);
+                    } else {
+                        tvEmptyTenantIncidents.setVisibility(View.GONE);
+                        rvTenantIncidents.setVisibility(View.VISIBLE);
+                    }
+                }
+            });
+        });
     }
 }

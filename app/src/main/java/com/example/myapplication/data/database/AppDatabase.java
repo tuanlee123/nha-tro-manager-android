@@ -9,12 +9,14 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.myapplication.data.dao.ContractDao;
+import com.example.myapplication.data.dao.IncidentReportDao;
 import com.example.myapplication.data.dao.InvoiceDao;
 import com.example.myapplication.data.dao.NotificationDao;
 import com.example.myapplication.data.dao.RoomDao;
 import com.example.myapplication.data.dao.UserDao;
 import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
+import com.example.myapplication.data.entity.IncidentReport;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
@@ -23,7 +25,7 @@ import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = {User.class, Room.class, Contract.class, Invoice.class, AppNotification.class}, version = 10, exportSchema = false)
+@Database(entities = {User.class, Room.class, Contract.class, Invoice.class, AppNotification.class, IncidentReport.class}, version = 11, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
@@ -59,11 +61,19 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRATION_10_11 = new Migration(10, 11) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `incident_reports` (`id` INTEGER NOT NULL, `roomId` INTEGER NOT NULL, `roomNumber` TEXT, `ownerId` INTEGER NOT NULL, `tenantId` INTEGER NOT NULL, `tenantName` TEXT, `description` TEXT, `imageData` TEXT, `incidentDate` TEXT, `reportDate` TEXT, `status` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+        }
+    };
+
     public abstract UserDao userDao();
     public abstract RoomDao roomDao();
     public abstract ContractDao contractDao();
     public abstract InvoiceDao invoiceDao();
     public abstract NotificationDao notificationDao();
+    public abstract IncidentReportDao incidentReportDao();
 
     public static ExecutorService getDatabaseWriteExecutor() {
         return databaseWriteExecutor;
@@ -78,7 +88,7 @@ public abstract class AppDatabase extends RoomDatabase {
                                     AppDatabase.class,
                                     "motel_manager.db"
                             )
-                            .addMigrations(MIGRATION_5_6, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                            .addMigrations(MIGRATION_5_6, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                             .fallbackToDestructiveMigration()
                             .build();
                 }

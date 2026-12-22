@@ -9,6 +9,10 @@
         android:icon="@drawable/ic_nav_notifications"
         android:title="Thông báo" />
     <item
+        android:id="@+id/nav_report"
+        android:icon="@drawable/ic_nav_report"
+        android:title="Báo cáo" />
+    <item
         android:id="@+id/nav_account"
         android:icon="@drawable/ic_nav_account"
         android:title="Tài khoản" />

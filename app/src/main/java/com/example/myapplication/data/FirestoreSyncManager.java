@@ -21,6 +21,7 @@ import com.example.myapplication.R;
 import com.example.myapplication.data.database.AppDatabase;
 import com.example.myapplication.data.entity.AppNotification;
 import com.example.myapplication.data.entity.Contract;
+import com.example.myapplication.data.entity.IncidentReport;
 import com.example.myapplication.data.entity.Invoice;
 import com.example.myapplication.data.entity.Room;
 import com.example.myapplication.data.entity.User;
@@ -50,6 +51,7 @@ public class FirestoreSyncManager {
     public static final String COLLECTION_CONTRACTS = "contracts";
     public static final String COLLECTION_INVOICES = "invoices";
     public static final String COLLECTION_NOTIFICATIONS = "notifications";
+    public static final String COLLECTION_INCIDENT_REPORTS = "incident_reports";
 
     public static final String NOTIF_CHANNEL_ID = "TENANT_NOTIFICATION_CHANNEL";
     public static final String NOTIF_CHANNEL_NAME = "Thông báo phòng trọ";
@@ -65,6 +67,7 @@ public class FirestoreSyncManager {
     private static volatile FirestoreSyncManager instance;
     private static final AtomicLong lastNotifId = new AtomicLong(0);
 
+    private final Context appContext;
     private final FirebaseFirestore firestore;
     private final AppDatabase db;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -76,12 +79,14 @@ public class FirestoreSyncManager {
     private ListenerRegistration contractsListener;
     private ListenerRegistration invoicesListener;
     private ListenerRegistration notificationsListener;
+    private ListenerRegistration incidentReportsListener;
 
     private boolean isListening = false;
 
     private FirestoreSyncManager(Context context) {
+        appContext = context.getApplicationContext();
         firestore = FirebaseFirestore.getInstance();
-        db = AppDatabase.getInstance(context);
+        db = AppDatabase.getInstance(appContext);
     }
 
     public static FirestoreSyncManager getInstance(Context context) {
@@ -244,6 +249,63 @@ public class FirestoreSyncManager {
                     }
                 });
 
+        // 5. Listen to INCIDENT_REPORTS collection
+        incidentReportsListener = firestore.collection(COLLECTION_INCIDENT_REPORTS)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        Log.e(TAG, "IncidentReports listener error", error);
+                        return;
+                    }
+                    if (snapshots != null) {
+                        AppDatabase.getDatabaseWriteExecutor().execute(() -> {
+                            SessionManager session = new SessionManager(appContext);
+                            long currentUserId = session.getUserId();
+                            String role = session.getRole();
+                            User currentUser = currentUserId > 0 ? db.userDao().getUserById(currentUserId) : null;
+                            Long tenantRoomId = currentUser != null ? currentUser.getRoomId() : null;
+
+                            boolean hasChanges = false;
+                            for (DocumentChange dc : snapshots.getDocumentChanges()) {
+                                IncidentReport report = dc.getDocument().toObject(IncidentReport.class);
+                                if (report != null) {
+                                    if (report.getId() == 0) {
+                                        try {
+                                            report.setId(Long.parseLong(dc.getDocument().getId()));
+                                        } catch (Exception ignored) {}
+                                    }
+
+                                    boolean matches = false;
+                                    if ("OWNER".equalsIgnoreCase(role)) {
+                                        long ownerId = currentUser != null ? currentUser.getId() : currentUserId;
+                                        if (ownerId > 0 && report.getOwnerId() == ownerId) {
+                                            matches = true;
+                                        }
+                                    } else if ("TENANT".equalsIgnoreCase(role)) {
+                                        if ((tenantRoomId != null && tenantRoomId > 0 && report.getRoomId() == tenantRoomId)
+                                                || (currentUserId > 0 && report.getTenantId() == currentUserId)) {
+                                            matches = true;
+                                        }
+                                    }
+
+                                    if (matches) {
+                                        if (dc.getType() == DocumentChange.Type.ADDED ||
+                                                dc.getType() == DocumentChange.Type.MODIFIED) {
+                                            db.incidentReportDao().insertOrUpdate(report);
+                                            hasChanges = true;
+                                        } else if (dc.getType() == DocumentChange.Type.REMOVED) {
+                                            db.incidentReportDao().deleteById(report.getId());
+                                            hasChanges = true;
+                                        }
+                                    }
+                                }
+                            }
+                            if (hasChanges) {
+                                notifyDataChanged();
+                            }
+                        });
+                    }
+                });
+
         Log.d(TAG, "Realtime listeners started for all collections.");
     }
 
@@ -264,6 +326,10 @@ public class FirestoreSyncManager {
         if (invoicesListener != null) {
             invoicesListener.remove();
             invoicesListener = null;
+        }
+        if (incidentReportsListener != null) {
+            incidentReportsListener.remove();
+            incidentReportsListener = null;
         }
         stopListeningNotifications();
         isListening = false;
@@ -349,6 +415,15 @@ public class FirestoreSyncManager {
                 .delete()
                 .addOnSuccessListener(aVoid -> Log.d(TAG, "Deleted invoice from cloud " + invoiceId))
                 .addOnFailureListener(e -> Log.e(TAG, "Failed to delete invoice from cloud", e));
+    }
+
+    public void syncIncidentReport(IncidentReport report) {
+        if (report == null || report.getId() <= 0) return;
+        firestore.collection(COLLECTION_INCIDENT_REPORTS)
+                .document(String.valueOf(report.getId()))
+                .set(report, SetOptions.merge())
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Synced incident report " + report.getId()))
+                .addOnFailureListener(e -> Log.e(TAG, "Failed to sync incident report", e));
     }
 
     // --- REALTIME NOTIFICATIONS ---
@@ -760,8 +835,10 @@ public class FirestoreSyncManager {
                 .whereEqualTo("ownerId", ownerId).get();
         Task<QuerySnapshot> taskNotifs = firestore.collection(COLLECTION_NOTIFICATIONS)
                 .whereEqualTo("targetUserId", ownerId).get();
+        Task<QuerySnapshot> taskIncidents = firestore.collection(COLLECTION_INCIDENT_REPORTS)
+                .whereEqualTo("ownerId", ownerId).get();
 
-        Tasks.whenAllComplete(taskUsers, taskRooms, taskContracts, taskInvoices, taskNotifs)
+        Tasks.whenAllComplete(taskUsers, taskRooms, taskContracts, taskInvoices, taskNotifs, taskIncidents)
                 .addOnCompleteListener(allTask -> {
                     AppDatabase.getDatabaseWriteExecutor().execute(() -> {
                         try {
@@ -802,6 +879,19 @@ public class FirestoreSyncManager {
                                     }
                                 }
                             }
+                            if (taskIncidents.isSuccessful() && taskIncidents.getResult() != null) {
+                                for (DocumentSnapshot doc : taskIncidents.getResult().getDocuments()) {
+                                    IncidentReport report = doc.toObject(IncidentReport.class);
+                                    if (report != null) {
+                                        if (report.getId() == 0) {
+                                            try {
+                                                report.setId(Long.parseLong(doc.getId()));
+                                            } catch (Exception ignored) {}
+                                        }
+                                        db.incidentReportDao().insertOrUpdate(report);
+                                    }
+                                }
+                            }
                         } catch (Exception e) {
                             Log.e(TAG, "Error saving fetched owner data to Room DB", e);
                         } finally {
@@ -828,8 +918,10 @@ public class FirestoreSyncManager {
                     .whereEqualTo("roomId", roomId).get();
             Task<QuerySnapshot> taskInvoices = firestore.collection(COLLECTION_INVOICES)
                     .whereEqualTo("roomId", roomId).get();
+            Task<QuerySnapshot> taskIncidents = firestore.collection(COLLECTION_INCIDENT_REPORTS)
+                    .whereEqualTo("roomId", roomId).get();
 
-            Tasks.whenAllComplete(taskUsers, taskRooms, taskContracts, taskInvoices)
+            Tasks.whenAllComplete(taskUsers, taskRooms, taskContracts, taskInvoices, taskIncidents)
                     .addOnCompleteListener(allTask -> {
                         AppDatabase.getDatabaseWriteExecutor().execute(() -> {
                             try {
@@ -858,6 +950,19 @@ public class FirestoreSyncManager {
                                     for (DocumentSnapshot doc : taskInvoices.getResult().getDocuments()) {
                                         Invoice inv = parseInvoiceSnapshot(doc);
                                         if (inv != null) db.invoiceDao().insert(inv);
+                                    }
+                                }
+                                if (taskIncidents.isSuccessful() && taskIncidents.getResult() != null) {
+                                    for (DocumentSnapshot doc : taskIncidents.getResult().getDocuments()) {
+                                        IncidentReport report = doc.toObject(IncidentReport.class);
+                                        if (report != null) {
+                                            if (report.getId() == 0) {
+                                                try {
+                                                    report.setId(Long.parseLong(doc.getId()));
+                                                } catch (Exception ignored) {}
+                                            }
+                                            db.incidentReportDao().insertOrUpdate(report);
+                                        }
                                     }
                                 }
                             } catch (Exception e) {
